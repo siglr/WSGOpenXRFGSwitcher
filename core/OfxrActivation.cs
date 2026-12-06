@@ -20,7 +20,7 @@ public static class OfxrActivation
             var vulkan = release.Files.Where(p => Path.GetFileName(p.Key) == VulkanDll).ToArray();
             if (main.Length != 1 || vulkan.Length > 1) return false;
             mainHash = main[0].Value; vulkanHash = vulkan.SingleOrDefault().Value;
-            if (release.Provider == ProviderId.Djules || TigerUpstream.IsUpstream(release)) companionHash = release.Files.GetValueOrDefault(X86Dll);
+            if (release.Provider is ProviderId.Djules or ProviderId.Tig3r) companionHash = release.Files.GetValueOrDefault(X86Dll);
         } else {
             // Older callers can verify their single-layer packages as before.
             // A package with multiple architectures requires reviewed metadata.

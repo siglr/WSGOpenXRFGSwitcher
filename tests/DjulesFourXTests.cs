@@ -106,6 +106,11 @@ static class DjulesFourXTests
             "An unreviewed companion cannot pass by being added to an installation folder");
         check(!OfxrActivation.Matches(install, [main, vulkan with { Library = x86 }], release), "Wrong Vulkan cache content is rejected");
         check(!OfxrActivation.Matches(install, [main], release with { Version = "other" }), "Activation metadata must match the selected package identity");
+        var tiger = release with { Provider = ProviderId.Tig3r, Version = "v0.4.0" };
+        var tigerInstall = install with { Provider = ProviderId.Tig3r, Version = tiger.Version, CatalogKey = tiger.Key };
+        check(OfxrActivation.Matches(tigerInstall, [main, companion, vulkan], tiger), "Reviewed Tiger v0.4.0 verifies both signed architectures");
+        check(!OfxrActivation.Matches(tigerInstall, [companion], tiger), "Tiger x86 alone is not an active x64 layer");
+        check(!OfxrActivation.Matches(tigerInstall, [main, companion], tiger with { Files = singleArchitecture.Files }), "Tiger rejects companions absent from the reviewed inventory");
         File.WriteAllText(x86, "stale or changed companion");
         check(!OfxrActivation.Matches(install, [main, companion], release), "A stale or modified x86 cache is rejected");
         check(OfxrActivation.Matches(install, [main, companion with { Value = 1 }], release), "Disabled stale companions do not count as active");

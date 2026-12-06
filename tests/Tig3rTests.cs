@@ -112,9 +112,22 @@ static class Tig3rTests
                 "Recovery restores byte-exact existing global and per-game settings");
             var observed = fixture.Coordinator.Fingerprint();
             File.AppendAllText(host.Tig3rGameSettingsPath(fixture.Game), "; native editor change\n");
-            await reject(() => fixture.Coordinator.Apply(fixture.State, fixture.Game, fixture.Selected, observed), "External native profile edits require a rescan");
+            check(fixture.Coordinator.Fingerprint() == observed, "Native Tiger profile edits do not require a rescan");
             fixture.Host.SettingsEditorOpen = true;
             await reject(fixture.Apply, "An open native settings editor blocks switching");
+        }
+        {
+            var fixture = NewFixture("native-exit-editor"); ISwitchHost host = fixture.Host;
+            await fixture.Apply();
+            fixture.Host.SettingsEditorOpen = true;
+            var offGame = Json.Read<GamePreset>(Json.Write(fixture.Game)); offGame.Provider = ProviderId.Off; offGame.KeepVectorFeatures = false;
+            fixture.Host.GameRunning = true;
+            await reject(() => fixture.Coordinator.Apply(fixture.State, offGame, null, fixture.Coordinator.Fingerprint(), exitCleanup: true), "Exit cleanup never disarms a running game");
+            fixture.Host.GameRunning = false;
+            fixture.Host.BeforeStop = () => File.AppendAllText(host.Tig3rGameSettingsPath(fixture.Game), "exit-flush=keep\n");
+            await fixture.Coordinator.Apply(fixture.State, offGame, null, fixture.Coordinator.Fingerprint(), exitCleanup: true);
+            check(fixture.State.ActiveProvider == ProviderId.Off && fixture.Host.RunningTray() == null && !fixture.Host.SettingsEditorOpen, "Exit gracefully closes native tray and its editor");
+            check(File.ReadAllText(host.Tig3rGameSettingsPath(fixture.Game)).Contains("exit-flush=keep"), "Exit retains native settings flushed by the tray");
         }
         {
             var fixture = NewFixture("native-flush"); ISwitchHost host = fixture.Host;
@@ -122,6 +135,12 @@ static class Tig3rTests
             fixture.Host.BeforeStop = () => File.AppendAllText(host.Tig3rGameSettingsPath(fixture.Game), "flushed=keep\n");
             await fixture.Apply(); fixture.Host.BeforeStop = null;
             check(File.ReadAllText(host.Tig3rGameSettingsPath(fixture.Game)).Contains("flushed=keep"), "Apply rebases on settings flushed by the closing tray");
+            var appliedFingerprint = fixture.State.LastAppliedFingerprint;
+            File.AppendAllText(host.Tig3rGameSettingsPath(fixture.Game), "; native tuning change\n");
+            File.AppendAllText(host.Tig3rSettingsPath, "; native global change\n");
+            check(fixture.Coordinator.Fingerprint() == appliedFingerprint, "Active Tiger native settings changes leave activation verified");
+            await fixture.Apply();
+            check(File.ReadAllText(host.Tig3rGameSettingsPath(fixture.Game)).Contains("native tuning change"), "Reapplying Tiger preserves native tuning changes");
             var saved = fixture.State.AppliedSetup!;
             check(SetupSelection.MatchesApplied(fixture.State, fixture.Game, true), "A native applied snapshot compares by settings values");
             fixture.Game.For(ProviderId.Tig3r).Quality = "fast";

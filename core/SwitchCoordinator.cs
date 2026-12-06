@@ -20,21 +20,18 @@ public sealed class SwitchCoordinator(Storage storage, ISwitchHost host, Action<
     public bool RecoveryPending => File.Exists(storage.JournalPath);
     public string Fingerprint() {
         var values = host.Layers().OrderBy(r => r.Identity, StringComparer.Ordinal).Select(r => Json.Write(r));
-        var native = new StringBuilder();
-        foreach (var path in host.Tig3rConfigurationPaths().Where(File.Exists).Order(StringComparer.OrdinalIgnoreCase)) {
-            SafeFiles.NoLinks(path);
-            if (new FileInfo(path).Length > 1024 * 1024) throw new InvalidDataException("A tig3rmast3r configuration is too large.");
-            native.Append('\n').Append(path).Append('\n').Append(SafeFiles.HashFile(path));
-        }
-        // Preserve existing fingerprints until this provider has configuration on disk.
-        return SafeFiles.Hash(Encoding.UTF8.GetBytes(string.Join('\n', values) + "\n" + SafeFiles.HashFile(host.TraySettingsPath) + "\n" + SafeFiles.HashFile(host.VectorSettingsPath) + "\n" + host.RunningTray() + native));
+        // Tiger owns its native tuning and per-game settings. Editing them is not an
+        // activation change; registry registrations and running tray still are.
+        // Switch transactions snapshot and compare the actual native files separately.
+        return SafeFiles.Hash(Encoding.UTF8.GetBytes(string.Join('\n', values) + "\n" + SafeFiles.HashFile(host.TraySettingsPath) + "\n" + SafeFiles.HashFile(host.VectorSettingsPath) + "\n" + host.RunningTray()));
     }
-    public async Task Apply(AppState state, GamePreset game, Installation? selected, string observedFingerprint) {
+    public async Task Apply(AppState state, GamePreset game, Installation? selected, string observedFingerprint, bool exitCleanup = false) {
         if (!await gate.WaitAsync(0)) throw new InvalidOperationException("Another operation is in progress.");
         Busy = true;
         try {
             if (RecoveryPending) throw new InvalidOperationException("Recover the interrupted operation before applying another setup.");
-            host.RequireIdle(state.Games);
+            if (exitCleanup && (game.Provider != ProviderId.Off || selected != null || game.KeepVectorFeatures)) throw new InvalidOperationException("Exit cleanup must select Off.");
+            if (exitCleanup) host.RequireIdleForExit(state.Games); else host.RequireIdle(state.Games);
             if (Fingerprint() != observedFingerprint) throw new InvalidOperationException("Provider settings or layers changed outside WSG. Refresh and review before applying.");
             if (game.Provider != ProviderId.Off && (selected == null || selected.Provider != game.Provider)) throw new InvalidOperationException("Install or select a verified provider version first.");
             if (selected != null) verifyInstallation(selected);
@@ -81,6 +78,10 @@ public sealed class SwitchCoordinator(Storage storage, ISwitchHost host, Action<
             CatalogRelease? nativeRelease = null;
             var nativeFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (selected?.Provider == ProviderId.Tig3r || previousTray?.Provider == ProviderId.Tig3r) {
+                foreach (var path in host.Tig3rConfigurationPaths().Where(File.Exists)) {
+                    SafeFiles.NoLinks(path);
+                    if (new FileInfo(path).Length > 1024 * 1024) throw new InvalidDataException("A tig3rmast3r configuration is too large.");
+                }
                 nativeFiles.Add(host.Tig3rSettingsPath);
                 if (previousTray?.Provider == ProviderId.Tig3r && previousGame != null) nativeFiles.Add(previousSettings);
                 if (selected?.Provider == ProviderId.Tig3r) {

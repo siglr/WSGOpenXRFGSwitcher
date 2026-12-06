@@ -307,8 +307,9 @@ sealed class FakeHost : ISwitchHost
     public void AddLayer(LayerRegistration registration) => layers.Add(registration);
     public void ClearVectorLayers() => layers.RemoveAll(r => r.Vector);
     public void RequireIdle(IEnumerable<GamePreset> games) { if (GameRunning || SettingsEditorOpen) throw new InvalidOperationException("Game or settings editor running"); }
+    public void RequireIdleForExit(IEnumerable<GamePreset> games) { if (GameRunning) throw new InvalidOperationException("Game running"); }
     public string? RunningTray() => running;
-    public Task StopTray() { BeforeStop?.Invoke(); running = null; layers.RemoveAll(r => r.Ofxr); return Task.CompletedTask; }
+    public Task StopTray() { BeforeStop?.Invoke(); SettingsEditorOpen = false; running = null; layers.RemoveAll(r => r.Ofxr); return Task.CompletedTask; }
     public Task StartTray(string executable) { BeforeStart?.Invoke(executable); Throw("start"); running = executable; layers.Add(new("User", 64, OpenXrRegistry.OpenXr, "ofxr.json", 0, "XR_APILAYER_XRFrameBridge", "layer.dll")); return Task.CompletedTask; }
     public Task SetVector(IReadOnlyList<RegistryChange> changes) { Throw("elevation"); foreach (var c in changes) { var index = layers.FindIndex(r => r.Identity == c.Before.Identity); layers[index] = layers[index] with { Value = c.After }; Writes++; } return Task.CompletedTask; }
     public Task Verify(Installation? installation, bool keepVector, CatalogRelease? release = null) { Throw("verify"); LastVerifiedRelease = release; return Task.CompletedTask; }

@@ -85,7 +85,7 @@ public sealed partial class MainForm : Form
             if (preview) throw new InvalidOperationException("UI preview: provider launch is disabled.");
             if (loadedGame?.Provider is not (ProviderId.VectorXR or ProviderId.Tig3r)) return Task.CompletedTask;
             SaveControls(); providers.OpenAdvanced(SelectedInstallation() ?? throw new InvalidOperationException("Install this provider first."));
-            SetStatus("Close the provider editor and Rescan setup before applying here.");
+            SetStatus(loadedGame.Provider == ProviderId.Tig3r ? "Tiger settings are managed by its own app. Close the editor before switching." : "Close the provider editor and Rescan setup before applying here.");
             return Task.CompletedTask;
         });
         FormClosing += (_, e) => {
@@ -516,7 +516,7 @@ public sealed partial class MainForm : Form
         if (ExitPendingOperation()) return;
         SaveBeforeExit();
         var gamesToCheck = state.Games.ToArray();
-        try { await Task.Run(() => host.RequireIdle(gamesToCheck)); }
+        try { await Task.Run(() => host.RequireIdleForExit(gamesToCheck)); }
         catch (Exception ex) {
             exitTimer.Start();
             ShowExitStatus("Exit queued…", "Waiting to exit: " + ex.Message + " WSG will close automatically once games and provider editors close.");
@@ -543,7 +543,7 @@ public sealed partial class MainForm : Form
         exitTimer.Stop(); exitRequested = false;
         if (ExitPendingOperation()) return;
         var game = loadedGame ?? new GamePreset { Name = "Cleanup" }; var off = Json.Read<GamePreset>(Json.Write(game)); off.Provider = ProviderId.Off; off.KeepVectorFeatures = false;
-        try { await coordinator.Apply(state, off, null, coordinator.Fingerprint()); }
+        try { await coordinator.Apply(state, off, null, coordinator.Fingerprint(), exitCleanup: true); }
         catch (Exception ex) {
             storage.Log("Exit cleanup failed; closing without further changes. " + ex);
             CenteredMessageBox.Show(this, "WSG could not complete provider cleanup. Some providers may remain enabled. Any recovery records have been kept.\n\nWSG will now close without making further changes.\n\n" + ex.Message, "Closing WSG", MessageBoxButtons.OK, MessageBoxIcon.Warning);

@@ -119,6 +119,7 @@ public interface ISwitchHost
     IEnumerable<string> Tig3rConfigurationPaths() => new[] { Tig3rSettingsPath }.Concat(Tig3rConfiguration.Profiles(Tig3rSettingsPath));
     IReadOnlyList<LayerRegistration> Layers();
     void RequireIdle(IEnumerable<GamePreset> games);
+    void RequireIdleForExit(IEnumerable<GamePreset> games) => RequireIdle(games);
     string? RunningTray();
     Task StopTray();
     Task StartTray(string executable);
@@ -144,7 +145,12 @@ public sealed class WindowsHost : ISwitchHost
     }
     public IReadOnlyList<LayerRegistration> Layers() => OpenXrRegistry.Read();
     public void RequireIdle(IEnumerable<GamePreset> games) {
-        if (Tig3rSettingsEditorOpen()) throw new InvalidOperationException("Close tig3rmast3r's settings window and Rescan setup before applying here.");
+        if (Tig3rSettingsEditorOpen()) throw new InvalidOperationException("Close tig3rmast3r's settings window before switching.");
+        RequireIdleForExit(games);
+    }
+    // Explicit Exit shuts down the verified native tray normally, including its settings window.
+    // Games, loaded layers and the other provider's editor still block cleanup.
+    public void RequireIdleForExit(IEnumerable<GamePreset> games) {
         var names = games.Select(g => Path.GetFileNameWithoutExtension(g.Executable)).Where(n => n.Length > 0).Append("FlightSimulator2024").Append("FlightSimulator").ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var process in Process.GetProcesses()) using (process) {
             var blocker = ProcessInspection.IdleBlockReason(process.Id, () => process.ProcessName,
