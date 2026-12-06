@@ -99,8 +99,7 @@ same established signing identity and signature domain. This signs metadata with
 product key and performs no app build, provider installation or network upload.
 Commit the reviewed catalog and both signed envelopes for reproducibility.
 
-The tig3rmast3r v663 settings contract is `tig3r-v663`; compatible later packages
-can retain that contract and MinimumSwitcherVersion 0.1.3. Review the tagged
+The Tiger v663 settings contract is `tig3r-v663`; reviewed v681 and v773 use it with MinimumSwitcherVersion 0.1.3. V983 and v1185 use `tig3r-v983` and require WSG 0.1.6 because of explicit frame multiplier and overlay enable fields. Review the tagged
 native configuration and route-bank behavior before assigning the contract.
 Its update check includes published prereleases; older providers retain their
 stable-release checks. Do not place Tig3r entries in the legacy feed, even with

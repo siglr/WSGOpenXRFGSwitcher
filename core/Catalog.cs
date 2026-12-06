@@ -63,7 +63,7 @@ public sealed class Catalog
     }
     static bool IsHash(string value) => value.Length == 64 && value.All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f');
     public bool Supports(CatalogRelease release) => Version.Parse(release.MinimumSwitcherVersion) <= SwitcherVersion
-        && (release.Provider != ProviderId.Tig3r || release.SettingsContract == Tig3rConfiguration.Contract);
+        && (release.Provider != ProviderId.Tig3r || Tig3rConfiguration.SupportsContract(release.SettingsContract));
     public CatalogRelease Get(string key) {
         var release = Document.Releases.SingleOrDefault(r => r.Key == key) ?? throw new InvalidDataException("This provider version has not been reviewed by WSG.");
         if (!Supports(release)) throw new InvalidDataException("This mod version needs WSG " + release.MinimumSwitcherVersion + " or newer for its settings. Update WSG first.");

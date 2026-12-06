@@ -13,6 +13,19 @@ static class Tig3rTests
         check((int)ProviderId.VectorXR == 3 && (int)ProviderId.Tig3r == 4, "Provider enum preserves all existing stored identities");
         check(settings.Method == "ofxr_new" && settings.FlowResolution == 50 && settings.Quality == "medium" && !settings.LowerVram
             && settings.Multiplier == "2x" && settings.OverlayPosition == "elliott_bottom", "New tig3rmast3r presets match v663 defaults");
+        var modernRelease = release with { SettingsContract = Tig3rConfiguration.ModernContract, Version = "v0.4.0" };
+        check(ProviderInfo.DisplayOrder[0] == ProviderId.Tig3r && ProviderInfo.DisplayOrder.Contains(ProviderId.Djules) && ProviderInfo.DisplayOrder.Contains(ProviderId.Elliott), "Tiger first, legacy providers remain selectable");
+        foreach (var route in Tig3rConfiguration.Routes) {
+            foreach (var rate in Tig3rConfiguration.Multipliers(route, Tig3rConfiguration.ModernContract)) {
+                var modernSettings = settings with { Method = route, Multiplier = rate, Overlay = true };
+                adapter.ValidateCapabilities(modernRelease, modernSettings);
+                var modernText = Tig3rConfiguration.Patch("[route.hybrid]\nframe_multiplier=4\n[ofxr]\noverlay_enabled=0\n", modernSettings, contract: Tig3rConfiguration.ModernContract);
+                check(modernText.Contains("frame_multiplier=" + rate[..1]) && modernText.Contains("overlay_enabled=1"), route + " " + rate + " writes modern multiplier and re-enables overlay");
+            }
+        }
+        var offText = Tig3rConfiguration.Patch("[ofxr]\noverlay_enabled=1\n", settings with { Overlay = false }, contract: Tig3rConfiguration.ModernContract);
+        check(offText.Contains("overlay_enabled=0"), "Modern overlay can be switched off explicitly");
+        await reject(() => Task.Run(() => adapter.ValidateCapabilities(release, settings with { Multiplier = "4x" })), "Legacy Tiger refuses 4X");
         var existing = "[ofxr]\nnr_enabled=1\nafw_only=1\ncustom=keep\n[route.ofxr_new]\npreset=2\nscale=0\nprefer_fps=0\nbackward=1\n[route.ofxr_djules]\npreset=0\ntriple_frame_gen=1\n[dlssg]\npreset=3\n[other]\ncustom=keep\n";
         foreach (var route in Tig3rConfiguration.Routes) {
             var current = EngineSettings.Defaults(ProviderId.Tig3r) with { Method = route, Quality = "fast", FlowResolution = 25, LowerVram = true,
@@ -123,7 +136,7 @@ static class Tig3rTests
         var modern = new Catalog(File.ReadAllText(Path.Combine(repo, "assets/catalog.signed.json")), key);
         var legacyText = File.ReadAllText(Path.Combine(repo, "assets/catalog.legacy.signed.json"));
         var legacy = new Catalog(legacyText, key);
-        check(modern.Latest(ProviderId.Tig3r).SettingsContract == Tig3rConfiguration.Contract && modern.Get("Djules:0.2.14.2").Provider == ProviderId.Djules,
+        check(modern.Latest(ProviderId.Tig3r).Version == "v0.4.0" && modern.Latest(ProviderId.Tig3r).SettingsContract == Tig3rConfiguration.ModernContract && modern.Get("Djules:0.2.14.2").Provider == ProviderId.Djules,
             "New signed catalog offers Tig3r and preserves the latest djules release");
         check(legacy.Document.Releases.All(r => r.Provider != ProviderId.Tig3r)
             && legacy.Document.Releases.All(r => modern.Get(r.Key).Sha256 == r.Sha256), "Legacy feed excludes unknown providers and preserves all package identities");

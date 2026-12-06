@@ -42,13 +42,13 @@ public sealed class Tig3rAdapter : IProviderAdapter
     public bool UsesOfficialInstaller => false;
     public string PrepareConfiguration(string existing, GamePreset game, bool enableFrameGeneration, bool keepOtherFeatures, CatalogRelease? release = null) {
         ValidateCapabilities(release ?? throw new InvalidDataException("Verified tig3rmast3r settings metadata is required."), game.For(Id));
-        return Tig3rConfiguration.Patch(existing, game.For(Id), enableFrameGeneration);
+        return Tig3rConfiguration.Patch(existing, game.For(Id), enableFrameGeneration, release!.SettingsContract);
     }
     public void ValidateCapabilities(CatalogRelease release, EngineSettings settings) {
-        if (release.Provider != Id || release.SettingsContract != Tig3rConfiguration.Contract)
+        if (release.Provider != Id || !Tig3rConfiguration.SupportsContract(release.SettingsContract))
             throw new InvalidDataException("This tig3rmast3r settings format requires a newer WSG version.");
         if (settings.Method == "dlss" && !release.NativeDlss) throw new InvalidDataException("This release does not include DLSS frame generation.");
-        Tig3rConfiguration.Validate(settings);
+        Tig3rConfiguration.Validate(settings, release.SettingsContract);
     }
 }
 public static class ProviderAdapters

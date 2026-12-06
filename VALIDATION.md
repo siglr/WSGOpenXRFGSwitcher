@@ -1,3 +1,10 @@
+## WSG 0.1.6 candidate — December 6, 2026
+
+- Tiger OFXR is the first provider. Djules and Elliott remain selectable as legacy options; VectorXR and Off remain available. Existing provider IDs, package identities and saved presets are preserved.
+- Reviewed official Tiger hotfix v681, v773, v983 and v1185 ZIPs against GitHub asset SHA-256s and pinned every file (30, 30, 173 and 197 files respectively). Signed catalog revision 2026120602; v983 and v1185 are gated to WSG 0.1.6 with a separate settings contract.
+- 564 isolated core checks, 41 updater checks, and 160 fixture UI checks passed. No provider DLL or tray executed, active setup unchanged. Physical Pimax/MSFS headset validation remains pending.
+- Candidate app package and signatures verified: 18 managed files. No GitHub release or production feed publication performed.
+
 ## v0.1.5 — visible startup errors
 
 - Failed one-shot application opens the switcher visibly before its existing

@@ -207,12 +207,12 @@ public sealed partial class MainForm : Form
         if (id == ProviderId.VectorXR) { method.Items.AddRange(["interpolate", "extrapolate"]); multiplier.Items.AddRange(["dynamic", "auto", "2x", "3x", "4x"]); quality.Items.AddRange(["performance", "balanced", "quality"]); }
         else if (id == ProviderId.Tig3r) {
             method.Items.AddRange(Tig3rConfiguration.Routes.Cast<object>().ToArray());
-            multiplier.Items.AddRange(Tig3rConfiguration.SupportsThreeX(settings.Method) ? ["2x", "3x"] : ["2x"]);
+            multiplier.Items.AddRange(Tig3rMultipliers(settings.Method));
             quality.Items.AddRange(["fast", "medium", "slow"]);
         } else { method.Items.AddRange(id == ProviderId.Elliott ? ["nvidia", "fidelityfx", "vectors", "dlss", "hybrid", "extrapolate"] : ["nvidia", "fidelityfx"]); multiplier.Items.AddRange(id == ProviderId.Elliott ? ["2x", "3x", "auto"] : DjulesFourXSelected() ? ["2x", "3x", "4x"] : ["2x", "3x"]); quality.Items.AddRange(["fast", "medium", "slow"]); }
         method.Width = id == ProviderId.Tig3r ? 240 : 185;
         scale.Items.AddRange(ModernDjulesSelected() || id == ProviderId.Tig3r ? ["25", "50", "75", "100"] : ["50", "75", "100"]);
-        method.SelectedItem = settings.Method; multiplier.SelectedItem = settings.Multiplier; quality.SelectedItem = settings.Quality; scale.SelectedItem = settings.FlowResolution.ToString();
+        method.SelectedItem = settings.Method; multiplier.SelectedItem = multiplier.Items.Contains(settings.Multiplier) ? settings.Multiplier : "2x"; quality.SelectedItem = settings.Quality; scale.SelectedItem = settings.FlowResolution.ToString();
         overlay.Checked = settings.Overlay; preferFps.Checked = settings.PreferFps; lowerVram.Checked = settings.LowerVram;
         overlayPosition.Items.Clear(); overlayPosition.Items.AddRange(id == ProviderId.Tig3r
             ? Tig3rConfiguration.OverlayPositions.Cast<object>().ToArray() : ["upper_left", "upper_right", "lower_left", "lower_right", "off"]);
@@ -245,8 +245,15 @@ public sealed partial class MainForm : Form
         && providers.Catalog.Document.Releases.Any(r => r.Provider == ProviderId.Djules && r.Version == versions[ProviderId.Djules].SelectedItem as string && r.DjulesHybrid);
     bool DjulesFourXSelected() => loadedGame?.Provider == ProviderId.Djules && SelectedRelease()?.DjulesFourX == true;
     bool DjulesHudFixSelected() => loadedGame?.Provider == ProviderId.Djules && SelectedRelease()?.DjulesHudFix == true;
+    string[] Tig3rMultipliers(string route) => Tig3rConfiguration.Multipliers(route, SelectedRelease()?.SettingsContract ?? Tig3rConfiguration.Contract);
     void UpdateVersionControls() {
-        if (loadedGame?.Provider == ProviderId.Tig3r) { UpdateCapabilityControls(); return; }
+        if (loadedGame?.Provider == ProviderId.Tig3r) {
+            var wasLoadingTiger = loading; loading = true;
+            var rateTiger = multiplier.SelectedItem as string ?? "2x";
+            multiplier.Items.Clear(); multiplier.Items.AddRange(Tig3rMultipliers(method.SelectedItem as string ?? ""));
+            multiplier.SelectedItem = multiplier.Items.Contains(rateTiger) ? rateTiger : "2x";
+            loading = wasLoadingTiger; UpdateCapabilityControls(); return;
+        }
         if (loadedGame?.Provider != ProviderId.Djules) return;
         var wasLoading = loading; loading = true;
         var resolution = scale.SelectedItem as string ?? "50";
@@ -268,10 +275,10 @@ public sealed partial class MainForm : Form
         preferFps.Text = forcedDepth ? "Prefer FPS over latency (required)" : "Prefer FPS over latency";
         quality.Parent!.Visible = id == ProviderId.VectorXR || id == ProviderId.Tig3r && Tig3rConfiguration.UsesOpticalFlow(method.SelectedItem as string ?? "") || (id is ProviderId.Djules or ProviderId.Elliott && method.SelectedItem as string == "nvidia");
         scale.Parent!.Visible = id == ProviderId.Tig3r ? Tig3rConfiguration.UsesOpticalFlow(method.SelectedItem as string ?? "") : id is ProviderId.Djules or ProviderId.Elliott && !native;
-        multiplier.Enabled = !busy && (id != ProviderId.Tig3r || Tig3rConfiguration.SupportsThreeX(method.SelectedItem as string ?? ""));
+        multiplier.Enabled = !busy && (id != ProviderId.Tig3r || Tig3rMultipliers(method.SelectedItem as string ?? "").Length > 1);
         hints.SetToolTip(multiplier, id == ProviderId.Djules
             ? "4X requires djules 0.2.14.3+. Three generated frames per rendered frame; additional GPU/VRAM cost. R.E.A.L. VR games remain at 2X. WSG applies before launch; the provider tray offers live controls."
-            : id == ProviderId.Tig3r ? "3X is available in the OFXR 0.2.13 and DLSS-G modes; DLSS-G needs compatible hardware."
+            : id == ProviderId.Tig3r ? "Available rates depend on the selected Tiger build and method; DLSS-G needs compatible hardware."
             : "Choose a multiplier supported by this provider. Apply before launching your game.");
         djulesOptions.Visible = ModernDjulesSelected();
         overlayOptionsHeading.Visible = overlayDetails.Visible = ModernDjulesSelected();

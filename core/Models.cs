@@ -7,13 +7,13 @@ public enum ProviderId { Off, Djules, Elliott, VectorXR, Tig3r }
 public sealed record ProviderInfo(ProviderId Id, string Name, string Repository)
 {
     public static readonly ProviderInfo[] All = [
-        new(ProviderId.Djules, "djules OFXR", "djules75/OFXR-Bridge"),
-        new(ProviderId.Elliott, "elliott OFXR", "elliotttate/OFXR-Bridge"),
+        new(ProviderId.Djules, "Djules OFXR (legacy)", "djules75/OFXR-Bridge"),
+        new(ProviderId.Elliott, "Elliott OFXR (legacy)", "elliotttate/OFXR-Bridge"),
         new(ProviderId.VectorXR, "VectorXR", "DienerTech/vectorxr"),
-        new(ProviderId.Tig3r, "tig3rmast3r OFXR", "tig3rmast3r/OFXR-Bridge")];
+        new(ProviderId.Tig3r, "Tiger OFXR", "tig3rmast3r/OFXR-Bridge")];
     public static string NameOf(ProviderId id) => All.FirstOrDefault(p => p.Id == id)?.Name ?? "Off";
     public static bool IsOfxr(ProviderId id) => id is ProviderId.Djules or ProviderId.Elliott or ProviderId.Tig3r;
-    public static ProviderId[] DisplayOrder => [ProviderId.Djules, ProviderId.Elliott, ProviderId.Tig3r, ProviderId.VectorXR, ProviderId.Off];
+    public static ProviderId[] DisplayOrder => [ProviderId.Tig3r, ProviderId.VectorXR, ProviderId.Djules, ProviderId.Elliott, ProviderId.Off];
 }
 public sealed record EngineSettings
 {

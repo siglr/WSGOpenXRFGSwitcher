@@ -1,7 +1,6 @@
 # WSG OpenXR FG Switcher
 
-A Windows x64 desktop app for configuring and switching between djules OFXR,
-elliott OFXR, tig3rmast3r OFXR, VectorXR, and Off. Includes WSG dark/light themes, per-game presets,
+A Windows x64 desktop app for configuring and switching between Tiger OFXR (the primary OFXR project), VectorXR, the legacy Djules and Elliott OFXR forks, and Off. Includes WSG dark/light themes, per-game presets,
 guided official downloads, version selection, comparison notes, and recovery.
 
 **Public preview 0.1.1.** Save a different mod, version and settings for each game,
@@ -300,7 +299,11 @@ its layer disabled. Its official uninstaller remains available. Recovery does
 not silently uninstall software. Unrecognized changes may require inspecting the
 saved journal and restoring the changed file before automatic recovery can resume.
 
-## tig3rmast3r OFXR 0.3.0 beta (v663)
+## Tiger OFXR (primary)
+
+Select a reviewed release from the Version list: 0.3.0 beta (v663), 0.3.1 (v681), 0.3.2 (v773), 0.3.3 (v983), or 0.4.0 (v1185). The last two use a newer settings contract and offer additional frame multipliers for compatible modes. RIFE and advanced tuning remain in the native provider editor. All builds remain experimental pending headset validation. Older standalone Djules and Elliott versions remain selectable for comparison and fallback; existing presets are not migrated automatically.
+
+### Original 0.3.0 beta (v663) controls
 
 The fifth tab manages the main settings in native executable-based profiles under
 `%LOCALAPPDATA%\ofxr-bridge\Profiles`. Its seven modes keep separate preferences.

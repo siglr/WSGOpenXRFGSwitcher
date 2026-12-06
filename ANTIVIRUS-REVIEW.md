@@ -1,3 +1,15 @@
+# v0.1.6 candidate — December 6, 2026
+
+Microsoft Defender custom scans of the candidate package directory and exact
+ZIP completed with exit 0 and no threats. Engine 1.1.26100.4; signatures
+1.463.622.0. Antivirus and real-time protection remained enabled.
+
+ZIP SHA-256:
+e79cc95ca6a9ea46a7ca545a512093cacd4da8aa32639c74335bf3f46088abb0
+
+All 18 managed files, release signature and archive hash verified. No claim
+of physical headset testing or Authenticode publisher signing.
+
 # v0.1.4 — October 27, 2026
 
 The release folder and ZIP passed Microsoft Defender custom scans (exit 0,

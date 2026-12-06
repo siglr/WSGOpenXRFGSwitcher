@@ -34,6 +34,7 @@ public sealed partial class MainForm
         Check(!moreOptions.Expanded && !installationDetails.Expanded, "Secondary sections start collapsed");
         Check(choices.Count == 5 && choices.ContainsKey(ProviderId.Tig3r), "Five provider cards include the new standalone fork");
         choices[ProviderId.Tig3r].Checked = true;
+        versions[ProviderId.Tig3r].SelectedItem = "0.3.0-beta-v663";
         Check(method.Items.Count == 7 && method.SelectedItem as string == "ofxr_new" && lowerVram.Text == "Fast mode" && !lowerVram.Checked,
             "Tig3r exposes seven modes with native factory defaults");
         Check(overlayPosition.Items.Count == 7 && overlayPosition.SelectedItem as string == "elliott_bottom" && setupHint.Text.Contains("Beta"),
@@ -51,6 +52,12 @@ public sealed partial class MainForm
         Check(multiplier.SelectedItem as string == "2x" && quality.SelectedItem as string == "medium", "The next mode restores its independent defaults");
         method.SelectedItem = "ofxr_djules";
         Check(multiplier.SelectedItem as string == "3x" && quality.SelectedItem as string == "slow", "Returning to a mode restores unsaved native preferences");
+        versions[ProviderId.Tig3r].SelectedItem = "v0.4.0";
+        method.SelectedItem = "ofxr_new";
+        Check(multiplier.Items.Contains("4x"), "Modern Tiger offers 4X on optical flow");
+        multiplier.SelectedItem = "4x";
+        versions[ProviderId.Tig3r].SelectedItem = "0.3.0-beta-v663";
+        Check(multiplier.SelectedItem as string == "2x" && !multiplier.Items.Contains("4x"), "Legacy Tiger refuses unsupported multiplier on version switch");
         installationDetails.SetExpanded(true); CheckSectionRows(installationDetails); CheckSectionRows(moreOptions);
         Check(vectorProfile.Text.Contains("FlightSimulator2024.exe") && !advanced.Enabled, "Native profile identity is shown and launching requires installation");
         foreach (var light in new[] { false, true }) {
