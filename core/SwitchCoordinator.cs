@@ -93,7 +93,7 @@ public sealed class SwitchCoordinator(Storage storage, ISwitchHost host, Action<
                 foreach (var path in nativeFiles) AddFile(journal, path, Read(path));
                 if (nativeTarget != null) {
                     if (!File.Exists(host.Tig3rSettingsPath)) AddFile(journal, host.Tig3rSettingsPath,
-                        Encoding.UTF8.GetBytes(Tig3rConfiguration.Patch("", EngineSettings.Defaults(ProviderId.Tig3r), contract: nativeRelease!.SettingsContract)));
+                        Encoding.UTF8.GetBytes(TigerUpstream.IsUpstream(nativeRelease) ? ProviderAdapters.For(ProviderId.Tig3r).PrepareConfiguration("", game, true, false, nativeRelease) : Tig3rConfiguration.Patch("", EngineSettings.Defaults(ProviderId.Tig3r), contract: nativeRelease!.SettingsContract)));
                     var text = File.Exists(nativeTarget) ? File.ReadAllText(nativeTarget) : nativeSeed;
                     var patched = ProviderAdapters.For(ProviderId.Tig3r).PrepareConfiguration(text, game, true, false, nativeRelease);
                     AddFile(journal, nativeTarget, Encoding.UTF8.GetBytes(patched));

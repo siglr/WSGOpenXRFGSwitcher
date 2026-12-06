@@ -58,6 +58,13 @@ public sealed partial class MainForm
         multiplier.SelectedItem = "4x";
         versions[ProviderId.Tig3r].SelectedItem = "0.3.0-beta-v663";
         Check(multiplier.SelectedItem as string == "2x" && !multiplier.Items.Contains("4x"), "Legacy Tiger refuses unsupported multiplier on version switch");
+        var upstream = TigerUpstream.Parse(System.Text.Encoding.UTF8.GetBytes("[{\"tag_name\":\"test\",\"draft\":false,\"prerelease\":true,\"published_at\":\"2026-12-06T01:00:00Z\",\"assets\":[{\"id\":101,\"name\":\"OFXR-BRIDGE-0.4.1-v1200.zip\",\"state\":\"uploaded\",\"size\":1,\"digest\":\"sha256:" + new string('a',64) + "\",\"browser_download_url\":\"https://github.com/tig3rmast3r/OFXR-Bridge/releases/download/test/OFXR-BRIDGE-0.4.1-v1200.zip\"}]}]"));
+        providers.Catalog.SetDiscovery(upstream); PopulateVersions(); versions[ProviderId.Tig3r].SelectedItem = upstream[0].Version;
+        Check(versions[ProviderId.Tig3r].Items.Contains(upstream[0].Version) && !method.Parent!.Visible && !multiplier.Parent!.Visible && setupHint.Text.Contains("native tray"), "Discovered builds appear in Version and use only native settings");
+        Check(loadedGame!.Versions[ProviderId.Tig3r] == upstream[0].Version, "Explicitly selected upstream build is saved without downloading it");
+        versions[ProviderId.Tig3r].SelectedItem = "0.3.0-beta-v663";
+        Check(method.Parent!.Visible && multiplier.Parent!.Visible, "Returning to reviewed Tiger restores its existing settings UI");
+        providers.Catalog.SetDiscovery([]); PopulateVersions();
         installationDetails.SetExpanded(true); CheckSectionRows(installationDetails); CheckSectionRows(moreOptions);
         Check(vectorProfile.Text.Contains("FlightSimulator2024.exe") && !advanced.Enabled, "Native profile identity is shown and launching requires installation");
         foreach (var light in new[] { false, true }) {

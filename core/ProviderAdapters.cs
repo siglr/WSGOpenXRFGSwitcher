@@ -42,9 +42,10 @@ public sealed class Tig3rAdapter : IProviderAdapter
     public bool UsesOfficialInstaller => false;
     public string PrepareConfiguration(string existing, GamePreset game, bool enableFrameGeneration, bool keepOtherFeatures, CatalogRelease? release = null) {
         ValidateCapabilities(release ?? throw new InvalidDataException("Verified tig3rmast3r settings metadata is required."), game.For(Id));
-        return Tig3rConfiguration.Patch(existing, game.For(Id), enableFrameGeneration, release!.SettingsContract);
+        return TigerUpstream.IsUpstream(release) ? OfxrConfiguration.PatchSection(existing, "ofxr", new Dictionary<string,string> { ["enabled"] = enableFrameGeneration ? "1" : "0" }) : Tig3rConfiguration.Patch(existing, game.For(Id), enableFrameGeneration, release!.SettingsContract);
     }
     public void ValidateCapabilities(CatalogRelease release, EngineSettings settings) {
+        if (TigerUpstream.IsUpstream(release)) return;
         if (release.Provider != Id || !Tig3rConfiguration.SupportsContract(release.SettingsContract))
             throw new InvalidDataException("This tig3rmast3r settings format requires a newer WSG version.");
         if (settings.Method == "dlss" && !release.NativeDlss) throw new InvalidDataException("This release does not include DLSS frame generation.");

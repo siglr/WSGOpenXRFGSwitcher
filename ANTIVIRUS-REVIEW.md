@@ -1,3 +1,11 @@
+# v0.1.6 direct discovery candidate (superseding initial candidate)
+
+Exact candidate package and ZIP passed Defender custom scans, exit 0, no threats. Engine 1.1.26100.4; signatures 1.463.622.0; AV and real-time protection enabled.
+
+SHA256: cb3d0bb1355e0a2d474ac23bb8067f7f2a9bb93a5d8e624ab22b733e524e216f
+
+All 18 managed files, archive hash and release signature verified. Native upstream binaries were not executed.
+
 # v0.1.6 candidate — December 6, 2026
 
 Microsoft Defender custom scans of the candidate package directory and exact

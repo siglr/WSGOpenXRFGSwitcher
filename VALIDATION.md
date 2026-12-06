@@ -1,3 +1,9 @@
+## WSG 0.1.6 direct release discovery candidate (supersedes earlier candidate)
+
+The app queried the official GitHub release API and found twelve standalone Tiger assets; the v994 nightly downloaded successfully, matched GitHub's digest, and its complete 192-file inventory was verified without installing or executing it. Signed catalog remains unchanged. Explicitly accepted official assets are pinned in a separate protected local record. New builds use native settings with the existing activation and recovery checks.
+
+580 core, 41 updater, and 163 isolated UI checks passed. Startup, accepted offline packages, metadata and file integrity, overlay control preservation, actual package layout, and rollback were covered. No live headset or registry changes, no public release.
+
 ## WSG 0.1.6 candidate — December 6, 2026
 
 - Tiger OFXR is the first provider. Djules and Elliott remain selectable as legacy options; VectorXR and Off remain available. Existing provider IDs, package identities and saved presets are preserved.

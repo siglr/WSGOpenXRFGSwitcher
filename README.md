@@ -301,7 +301,9 @@ saved journal and restoring the changed file before automatic recovery can resum
 
 ## Tiger OFXR (primary)
 
-Select a reviewed release from the Version list: 0.3.0 beta (v663), 0.3.1 (v681), 0.3.2 (v773), 0.3.3 (v983), or 0.4.0 (v1185). The last two use a newer settings contract and offer additional frame multipliers for compatible modes. RIFE and advanced tuning remain in the native provider editor. All builds remain experimental pending headset validation. Older standalone Djules and Elliott versions remain selectable for comparison and fallback; existing presets are not migrated automatically.
+The Version list includes WSG-reviewed releases and discovers official Tiger GitHub assets automatically, including hotfixes, betas, and nightly builds. A new GitHub build can be installed without rebuilding WSG. WSG verifies the SHA-256 provided by GitHub, checks the expected portable package layout, pins the complete file inventory locally, and requires explicit confirmation before installing a previously unreviewed build. It never automatically downloads or activates a discovered release. New upstream builds use the provider's own tray and in-game settings rather than WSG's version-specific controls; the existing reviewed releases and presets are kept. Installed builds remain available offline, including for a saved startup preset. A future incompatible package layout or tray protocol will require a WSG update.
+
+Reviewed fallback releases: 0.3.0 beta (v663), 0.3.1 (v681), 0.3.2 (v773), 0.3.3 (v983), and 0.4.0 (v1185). The last two use a newer settings contract and offer additional frame multipliers for compatible modes. RIFE and advanced tuning remain in the native provider editor. All builds remain experimental pending headset validation. Older standalone Djules and Elliott versions remain selectable for comparison and fallback; existing presets are not migrated automatically.
 
 ### Original 0.3.0 beta (v663) controls
 

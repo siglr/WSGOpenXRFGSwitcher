@@ -22,6 +22,8 @@ public sealed record CatalogRelease
     public bool DjulesFourX { get; set; }
     public bool DjulesHudFix { get; set; }
     public string SettingsContract { get; set; } = "";
+    public long UpstreamAssetId { get; set; }
+    public DateTimeOffset PublishedAt { get; set; }
     public bool Prerelease { get; set; }
     public string MinimumSwitcherVersion { get; set; } = "0.1.0";
     public string Key => Provider + ":" + Version;
@@ -33,6 +35,17 @@ public sealed class Catalog
 {
     public const string Product = "WSG-OpenXR-FG-Switcher";
     readonly string publicKey;
+    readonly List<CatalogRelease> accepted = [];
+    IReadOnlyList<CatalogRelease> discovered = [];
+    public IEnumerable<CatalogRelease> TrustedReleases => Document.Releases.Concat(accepted);
+    public IEnumerable<CatalogRelease> AvailableReleases => TrustedReleases.Concat(discovered.Where(r => !TrustedReleases.Any(t => t.Key == r.Key) && !Document.Releases.Any(t => t.Provider == r.Provider && t.Sha256 == r.Sha256 && t.Url == r.Url)));
+    public void LoadUpstream(Storage storage) { foreach (var item in TigerUpstream.Load(storage)) if (!TrustedReleases.Any(r => r.Key == item.Key)) accepted.Add(item); }
+    public void SetDiscovery(IReadOnlyList<CatalogRelease> assets) { foreach (var asset in assets) TigerUpstream.Validate(asset, false); discovered = assets; }
+    public CatalogRelease AcceptUpstream(Storage storage, CatalogRelease selection, byte[] bytes) {
+        var item = discovered.SingleOrDefault(r => r.Key == selection.Key && r.Sha256 == selection.Sha256 && r.Url == selection.Url)
+            ?? throw new InvalidDataException("Refresh the official release list and select the asset again.");
+        var pinned = TigerUpstream.Pin(item, bytes); TigerUpstream.Save(storage, pinned); accepted.Add(pinned); return pinned;
+    }
     public CompatibilityCatalog Document { get; private set; }
     public static Version SwitcherVersion => typeof(Catalog).Assembly.GetName().Version!;
     public Catalog(string envelope, string publicKey) {
@@ -52,6 +65,7 @@ public sealed class Catalog
             if (r == null || string.IsNullOrWhiteSpace(r.Version) || r.Repository == null || r.Url == null || r.Sha256 == null || r.Files == null) throw new InvalidDataException("Incomplete catalog release.");
             var provider = ProviderInfo.All.SingleOrDefault(p => p.Id == r.Provider) ?? throw new InvalidDataException("Unknown catalog provider.");
             if (!seen.Add(r.Key) || r.Repository != provider.Repository || !r.Url.StartsWith("https://github.com/" + provider.Repository + "/releases/download/", StringComparison.Ordinal) || !IsHash(r.Sha256) || r.Size <= 0 || r.Size > 512L * 1024 * 1024) throw new InvalidDataException("Invalid catalog release.");
+            if (r.UpstreamAssetId != 0 || TigerUpstream.IsUpstream(r)) throw new InvalidDataException("Upstream local records must not be in signed feeds.");
             if (r.DjulesHybrid && r.Provider != ProviderId.Djules) throw new InvalidDataException("Invalid djules capabilities.");
             if ((r.DjulesFourX || r.DjulesHudFix) && (r.Provider != ProviderId.Djules || !r.DjulesHybrid))
                 throw new InvalidDataException("Invalid djules 0.2.14.3 capabilities.");
@@ -63,9 +77,9 @@ public sealed class Catalog
     }
     static bool IsHash(string value) => value.Length == 64 && value.All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f');
     public bool Supports(CatalogRelease release) => Version.Parse(release.MinimumSwitcherVersion) <= SwitcherVersion
-        && (release.Provider != ProviderId.Tig3r || Tig3rConfiguration.SupportsContract(release.SettingsContract));
+        && (release.Provider != ProviderId.Tig3r || (Tig3rConfiguration.SupportsContract(release.SettingsContract) || TigerUpstream.IsUpstream(release)));
     public CatalogRelease Get(string key) {
-        var release = Document.Releases.SingleOrDefault(r => r.Key == key) ?? throw new InvalidDataException("This provider version has not been reviewed by WSG.");
+        var release = TrustedReleases.SingleOrDefault(r => r.Key == key) ?? throw new InvalidDataException("This provider version has not been reviewed by WSG.");
         if (!Supports(release)) throw new InvalidDataException("This mod version needs WSG " + release.MinimumSwitcherVersion + " or newer for its settings. Update WSG first.");
         return release;
     }

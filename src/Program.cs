@@ -47,7 +47,7 @@ internal static class Program
                 catch (Exception ex) { storage.Log("Startup update deferred: " + ex.Message); }
             }
             var catalog = new Catalog(Resource("catalog.signed.json"), Resource("trust-public.pem"));
-            if (!smoke) ProviderCatalogUpdates.LoadSaved(storage, catalog);
+            if (!smoke) { ProviderCatalogUpdates.LoadSaved(storage, catalog); catalog.LoadUpstream(storage); }
             if (launch.ApplyOnce) {
                 // One-shot commands leave the applied providers running. Explicit UI Exit is a different operation.
                 return ApplyCommand(storage, state, launch, preset => StartupLaunch.Apply(storage, state, host, catalog, preset), message => {

@@ -142,7 +142,9 @@ public sealed partial class MainForm : Form
             using var brush = new SolidBrush(combo.BackColor); e.Graphics.FillRectangle(brush, e.Bounds);
             var label = e.Index < 0 ? "" : combo.GetItemText(combo.Items[e.Index]) ?? "";
             if (e.Index >= 0 && combo.Items[e.Index] is GamePreset game && combo.Tag is Dictionary<string, string> gameLabels) label = gameLabels.GetValueOrDefault(game.Id, game.Name);
-            if (combo.Tag is HashSet<string> installedVersions && installedVersions.Contains(label)) label += " • installed";
+            var installedVersion = combo.Tag is HashSet<string> installedVersions && installedVersions.Contains(label);
+            label = TigerUpstream.Label(label);
+            if (installedVersion) label += " • installed";
             label = label switch { "upper_left" => "Upper left", "upper_right" => "Upper right", "lower_left" => "Lower left", "lower_right" => "Lower right", "elliott_controller" => "Controller", "elliott_bottom" => "Bottom", "off" => "Off", "ofxr_reference" => "NVIDIA OFXR 0.2.1", "ofxr_djules" => "NVIDIA OFXR 0.2.13", "ofxr_new" => "NVIDIA OFXR 0.3.0", "fsr3" => "FSR 3.1", _ => label };
             label = label switch { "nvidia" => "NVIDIA optical flow", "fidelityfx" => "FidelityFX optical flow", "vectors" => "DLSS motion vectors", "dlss" => "Native DLSS FG", "hybrid" => combo.Tag is ProviderId.Tig3r ? "Hybrid (needs DLSS)" : "DLSS + FidelityFX", "extrapolate" => "Extrapolate", "interpolate" => "Interpolate", "dynamic" => "Dynamic", "auto" => "Auto", "medium" => "Medium", "slow" => "Slow / quality", "fast" => "Fast", "performance" => "Performance", "balanced" => "Balanced", "quality" => "Quality", "25" => "25%", "50" => "50%", "75" => "75%", "100" => "100%", "big" => "Big", "small" => "Small", _ => label };
             TextRenderer.DrawText(e.Graphics, label, combo.Font, new Rectangle(e.Bounds.X + 5, e.Bounds.Y, e.Bounds.Width - 8, e.Bounds.Height), combo.ForeColor, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
@@ -268,6 +270,7 @@ public sealed partial class MainForm : Form
     }
     void UpdateCapabilityControls() {
         var id = loadedGame?.Provider ?? ProviderId.Off;
+        var upstream = TigerUpstream.IsUpstream(SelectedRelease());
         var native = id is ProviderId.Elliott or ProviderId.Tig3r && method.SelectedItem as string == "dlss";
         var forcedDepth = id is ProviderId.Djules or ProviderId.Elliott && multiplier.SelectedItem as string is "3x" or "4x" or "auto";
         if (forcedDepth) preferFps.Checked = true;
@@ -288,6 +291,11 @@ public sealed partial class MainForm : Form
         overlaySize.Enabled = overlayLatency.Enabled = overlayMultiplier.Enabled = overlayHybrid.Enabled =
             !busy && overlayPosition.SelectedItem as string != "off";
         var beta = SelectedRelease()?.Prerelease == true ? "Beta • " : "";
+        if (upstream) {
+            foreach (var control in new Control[] { method, multiplier, quality, scale, overlayPosition }) control.Parent!.Visible = false;
+            lowerVram.Visible = false; setupHint.Text = "Official GitHub build (not independently reviewed by WSG). Apply, then use the provider's native tray or in-game settings."; return;
+        }
+        if (id == ProviderId.Tig3r) { method.Parent!.Visible = multiplier.Parent!.Visible = overlayPosition.Parent!.Visible = true; lowerVram.Visible = true; }
         setupHint.Text = id == ProviderId.Tig3r ? beta + (native ? "DLSS-G needs compatible hardware and DLSS inputs; 3X needs supported multi-frame hardware."
             : method.SelectedItem as string is "hybrid" or "fsr3" ? "This mode needs compatible DLSS game inputs. F10 opens advanced settings."
             : "F10 opens advanced settings while in game.") : native ? "Native DLSS requires compatible NVIDIA hardware and game support."
@@ -301,9 +309,9 @@ public sealed partial class MainForm : Form
             var combo = versions[provider.Id]; combo.Items.Clear();
             combo.Tag = list.Select(i => i.Version).ToHashSet(StringComparer.Ordinal);
             combo.DropDownWidth = 340;
-            foreach (var release in providers.Catalog.Document.Releases.Where(r => r.Provider == provider.Id && providers.Catalog.Supports(r))) combo.Items.Add(release.Version);
+            foreach (var release in providers.Catalog.AvailableReleases.Where(r => r.Provider == provider.Id && providers.Catalog.Supports(r))) combo.Items.Add(release.Version);
             var desired = loadedGame?.Versions.GetValueOrDefault(provider.Id);
-            combo.SelectedItem = desired; if (combo.SelectedIndex < 0) combo.SelectedIndex = combo.Items.Count - 1;
+            combo.SelectedItem = desired; if (combo.SelectedIndex < 0) combo.SelectedItem = providers.Catalog.Latest(provider.Id).Version;
             providerStatus[provider.Id].Text = list.Length == 0 ? "Download available" : "Installed";
         }
         loading = wasLoading;
@@ -312,21 +320,23 @@ public sealed partial class MainForm : Form
     void SaveControls(string? methodOverride = null) {
         if (loading || loadedGame == null) return;
         var s = loadedGame.For(loadedGame.Provider);
-        if (methodOverride != null) s.Method = methodOverride;
-        else if (method.SelectedItem is string m) s.Method = m;
-        if (multiplier.SelectedItem is string rate) s.Multiplier = rate;
-        if (quality.SelectedItem is string q) s.Quality = q;
-        if (int.TryParse(scale.SelectedItem as string, out var value)) s.FlowResolution = value;
-        if (ProviderInfo.IsOfxr(loadedGame.Provider) && overlayPosition.SelectedItem is string position) {
-            s.Overlay = position != "off"; if (s.Overlay) s.OverlayPosition = position;
-        } else if (loadedGame.Provider == ProviderId.VectorXR) s.Overlay = overlay.Checked;
-        s.PreferFps = preferFps.Checked; s.LowerVram = lowerVram.Checked;
-        if (loadedGame.Provider == ProviderId.Djules) {
-            s.Hybrid = ModernDjulesSelected() && hybrid.Checked;
-            s.HybridDepthSearch = ModernDjulesSelected() && hybridDepth.Checked;
-            s.HudFix = DjulesHudFixSelected() && hudFix.Checked;
-            if (overlaySize.SelectedItem is string size) s.OverlaySize = size;
-            s.OverlayLatency = overlayLatency.Checked; s.OverlayMultiplier = overlayMultiplier.Checked; s.OverlayHybridStatus = overlayHybrid.Checked;
+        if (!TigerUpstream.IsUpstream(SelectedRelease())) {
+            if (methodOverride != null) s.Method = methodOverride;
+            else if (method.SelectedItem is string m) s.Method = m;
+            if (multiplier.SelectedItem is string rate) s.Multiplier = rate;
+            if (quality.SelectedItem is string q) s.Quality = q;
+            if (int.TryParse(scale.SelectedItem as string, out var value)) s.FlowResolution = value;
+            if (ProviderInfo.IsOfxr(loadedGame.Provider) && overlayPosition.SelectedItem is string position) {
+                s.Overlay = position != "off"; if (s.Overlay) s.OverlayPosition = position;
+            } else if (loadedGame.Provider == ProviderId.VectorXR) s.Overlay = overlay.Checked;
+            s.PreferFps = preferFps.Checked; s.LowerVram = lowerVram.Checked;
+            if (loadedGame.Provider == ProviderId.Djules) {
+                s.Hybrid = ModernDjulesSelected() && hybrid.Checked;
+                s.HybridDepthSearch = ModernDjulesSelected() && hybridDepth.Checked;
+                s.HudFix = DjulesHudFixSelected() && hudFix.Checked;
+                if (overlaySize.SelectedItem is string size) s.OverlaySize = size;
+                s.OverlayLatency = overlayLatency.Checked; s.OverlayMultiplier = overlayMultiplier.Checked; s.OverlayHybridStatus = overlayHybrid.Checked;
+            }
         }
         loadedGame.KeepVectorFeatures = keepVector.Checked;
         foreach (var pair in versions) if (pair.Value.SelectedItem is string version && version != "Not installed") loadedGame.Versions[pair.Key] = version;
@@ -338,7 +348,7 @@ public sealed partial class MainForm : Form
     }
     CatalogRelease? SelectedRelease() {
         var id = loadedGame?.Provider ?? ProviderId.Off;
-        return id == ProviderId.Off ? null : providers.Catalog.Document.Releases.FirstOrDefault(r => r.Provider == id && r.Version == versions[id].SelectedItem as string);
+        return id == ProviderId.Off ? null : providers.Catalog.AvailableReleases.FirstOrDefault(r => r.Provider == id && r.Version == versions[id].SelectedItem as string);
     }
     async Task ApplySelected() {
         if (preview) throw new InvalidOperationException("UI preview: switching is disabled.");
@@ -419,6 +429,18 @@ public sealed partial class MainForm : Form
         catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidDataException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException or FormatException or System.Text.Json.JsonException or InvalidOperationException or OperationCanceledException) {
             storage.Log("Provider catalog refresh: " + ex.Message);
             catalogNotice = "Mod list could not refresh; saved versions remain available.\n";
+        }
+        try {
+            using var tigerTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+            tigerTimeout.CancelAfter(TimeSpan.FromSeconds(20));
+            var assets = await TigerUpstream.Discover(tigerTimeout.Token);
+            if (!IsDisposed && Visible && (!busy || manual) && !coordinator.RecoveryPending && !providers.InstallationRecoveryPending && !providers.RemovalRecoveryPending) {
+                providers.Catalog.SetDiscovery(assets); PopulateVersions(); UpdateVersionControls();
+                catalogNotice += "Tiger: official GitHub builds are available in Version (including betas and nightlies).\n";
+            }
+        } catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { throw; }
+        catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidDataException or System.Text.Json.JsonException or InvalidOperationException or OperationCanceledException) {
+            storage.Log("Tiger release discovery: " + ex.Message); catalogNotice += "Tiger release list unavailable; installed versions remain available.\n";
         }
         updateStatus.Text = catalogNotice + string.Join(Environment.NewLine, await providers.CheckReleases(cancellation, state));
         if (!manual && (!Visible || cancellation.IsCancellationRequested)) return;

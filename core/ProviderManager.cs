@@ -32,7 +32,7 @@ public sealed partial class ProviderManager(Storage storage, Catalog catalog, IS
     }
     public Installation Identify(string directory) {
         directory = Path.GetFullPath(directory); SafeFiles.NoLinks(directory);
-        foreach (var release in catalog.Document.Releases.AsEnumerable().Reverse()) {
+        foreach (var release in catalog.TrustedReleases.Reverse()) {
             var executable = SafeFiles.Child(directory, release.Executable); if (!File.Exists(executable)) continue;
             var installation = new Installation(release.Provider, release.Version, directory, executable, release.Key);
             // A mismatching candidate is expected while checking multiple forks
@@ -50,6 +50,11 @@ public sealed partial class ProviderManager(Storage storage, Catalog catalog, IS
             if (pending.Operation == "Install" && release.Provider == ProviderId.VectorXR && pending.RequestedKey == release.Key) return await CompleteVectorInstallation(release, state, status);
             throw new InvalidOperationException("Recover the interrupted VectorXR installation first.");
         }
+        if (TigerUpstream.IsUpstream(release)) {
+            var trusted = catalog.TrustedReleases.FirstOrDefault(r => r.Key == release.Key);
+            if (trusted != null) release = trusted;
+            else { TigerUpstream.Validate(release, false); if (!catalog.AvailableReleases.Any(r => r.Key == release.Key && r.Sha256 == release.Sha256 && r.Url == release.Url)) throw new InvalidDataException("Select a current official release."); }
+        } else release = catalog.Get(release.Key);
         var downloadDir = Path.Combine(storage.Root, "downloads"); Directory.CreateDirectory(downloadDir);
         var watcher = new SwitchCoordinator(storage, host, catalog.Verify);
         var beforeDownload = watcher.Fingerprint();
@@ -58,10 +63,11 @@ public sealed partial class ProviderManager(Storage storage, Catalog catalog, IS
         status("Downloading " + ProviderInfo.NameOf(release.Provider) + " " + release.Version + "…");
         if (!File.Exists(package) || SafeFiles.HashFile(package) != release.Sha256) {
             var bytes = await Downloads.Get(new Uri(release.Url), release.Size, cancellation);
-            if (bytes.LongLength != release.Size || SafeFiles.Hash(bytes) != release.Sha256) throw new InvalidDataException("Provider download does not match the signed catalog.");
+            if (bytes.LongLength != release.Size || SafeFiles.Hash(bytes) != release.Sha256) throw new InvalidDataException("Provider download does not match its verified digest.");
             SafeFiles.AtomicWrite(package, bytes);
         }
         host.RequireIdle(state.Games);
+        if (TigerUpstream.IsUpstream(release) && release.Files.Count == 0) release = catalog.AcceptUpstream(storage, release, File.ReadAllBytes(package));
         Installation installation;
         if (watcher.Fingerprint() != beforeDownload) throw new InvalidOperationException("Setup changed while downloading. Rescan setup before installing.");
         if (ProviderAdapters.For(release.Provider).UsesOfficialInstaller) {
@@ -177,7 +183,7 @@ public sealed partial class ProviderManager(Storage storage, Catalog catalog, IS
     public async Task<List<string>> CheckReleases(CancellationToken cancellation = default, AppState? state = null) {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         timeout.CancelAfter(TimeSpan.FromSeconds(12));
-        var output = await Task.WhenAll(ProviderInfo.All.Select(async provider => {
+        var output = await Task.WhenAll(ProviderInfo.All.Where(provider => provider.Id != ProviderId.Tig3r).Select(async provider => {
             try {
                 var path = provider.Id == ProviderId.Tig3r ? "/releases?per_page=10" : "/releases/latest";
                 var bytes = await Downloads.Get(new Uri("https://api.github.com/repos/" + provider.Repository + path), 2 * 1024 * 1024, timeout.Token);
@@ -196,6 +202,7 @@ public sealed partial class ProviderManager(Storage storage, Catalog catalog, IS
     public void OpenAdvanced(Installation installation) {
         catalog.Verify(installation);
         if (installation.Provider == ProviderId.Tig3r) {
+            if (TigerUpstream.IsUpstream(catalog.Get(installation.CatalogKey))) throw new InvalidOperationException("Apply this upstream build, then use its own tray icon or in-game settings. Close games and Rescan setup before switching.");
             var settings = ProcessLaunch.ForFile(installation.Executable, false);
             settings.ArgumentList.Add("--settings-only"); Process.Start(settings);
             return;
