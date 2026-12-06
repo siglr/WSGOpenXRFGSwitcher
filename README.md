@@ -3,13 +3,13 @@
 A Windows x64 desktop app for configuring and switching between Tiger OFXR (the primary OFXR project), VectorXR, the legacy Djules and Elliott OFXR forks, and Off. Includes WSG dark/light themes, per-game presets,
 guided official downloads, version selection, comparison notes, and recovery.
 
-**Public preview 0.1.1.** Save a different mod, version and settings for each game,
+**Public preview.** Save a different mod, version and settings for each game,
 then apply that game's preset before launching it. One setup is active at a time.
 Headset validation is still pending; no combination is labelled headset-tested.
 Published builds check for signed app updates automatically and install only when
 idle. Updates wait while a game or provider operation is in progress.
 
-[Download the preview](https://github.com/siglr/WSGOpenXRFGSwitcher/releases/tag/v0.1.1)
+[Download the preview](https://github.com/siglr/WSGOpenXRFGSwitcher/releases)
 · [Website and setup guide](https://wesimglide.org/otherdata/tools/WSG-OpenXR-FG-Switcher.html)
 · [Report a problem](https://github.com/siglr/WSGOpenXRFGSwitcher/issues)
 
@@ -76,7 +76,7 @@ selects another JSON output file. Invalid arguments return code 2 before a
 result file is written. Check the process exit code, not an older result file.
 
 All normal switching checks still apply, including closed games/provider editors,
-installed reviewed versions, recovery and external edits. When external changes
+installed verified versions, recovery and external activation changes. When external changes
 are reported, open WSG and **Rescan setup**, review the setup, then retry. A
 readiness result confirms next-launch settings, not headset operation.
 
@@ -89,8 +89,7 @@ queued Exit retain only the checks needed to complete those operations.
    executable. VectorXR identifies games by executable filename; two games with
    the same filename cannot have independent VectorXR matching.
 2. Select a mod to reveal its settings and version. Use **Download & install**, or **Find existing install** to import an
-   existing installation. Only releases matching the signed compatibility catalog
-   are accepted. tig3rmast3r uses its own provider identity and native per-game settings; it is not treated as djules.
+   existing installation. Tiger choices come from official GitHub releases, newest first; downloaded builds must match their published archive digest and verified package layout. Installed versions remain selectable offline. Other providers use the signed compatibility catalog.
 3. For VectorXR, complete its official installer and leave its app closed. WSG
    verifies its Windows publisher and registration. If the installer opened
    VectorXR, close it and choose **Finish setup** to finish onboarding. The official
@@ -144,11 +143,11 @@ separate from applying a WSG setup. The VectorXR tab shows the game profile,
 executable match and game location; provider files are installed in the mod folder.
 For OFXR's full settings, right-click its active notification-area icon; the Help
 window explains this workflow. There is no instruction-only tray-settings button.
-Close the provider editor and use **Rescan setup** before applying again.
+Close the provider editor before switching. Native Tiger tuning does not invalidate the applied setup; use **Rescan setup** for actual external activation changes.
 Unknown configuration schemas and conflicting external edits stop automation.
 Refresh reconciles external VectorXR FG edits with WSG's saved original flags.
 
-WSG manages the everyday controls shown in each preset; Apply writes those values.
+For Tiger, WSG manages only version selection and activation; configure tuning in Tiger's own app. For the other providers, WSG manages the everyday controls shown in each preset.
 Use the provider UI for full settings, diagnostics and live tuning. Both OFXR forks
 offer all five FPS overlay choices here: Upper left, Upper right, Lower left,
 Lower right and Off. Elliott also offers Auto (2x/3x); 3x and Auto require
@@ -202,7 +201,7 @@ Window position, size, and maximized state are remembered across launches and
 restoring from the tray. Saved windows are brought onto an available monitor if
 your display arrangement changes. The game dropdown fits its displayed names
 instead of opening an unnecessarily wide list.
-**Exit** disables the managed providers after games and provider editors close.
+**Exit** disables the managed providers after games close. Tiger's bridge and settings window close gracefully; close the VectorXR editor first.
 Exit stays clickable during an operation and immediately shows **Exit queued…**;
 it closes automatically after that operation completes safely. **Exiting…** means
 cleanup is underway. If a game or provider editor is still open, the status names
