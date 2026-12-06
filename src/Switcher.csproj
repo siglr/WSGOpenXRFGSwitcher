@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType><UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <AssemblyName>WSG OpenXR FG Switcher</AssemblyName>
     <ApplicationIcon>../assets/WSGClient.ico</ApplicationIcon>
     <DefineConstants Condition="'$(OfficialRelease)' != 'true'">$(DefineConstants);WSG_NO_AUTO_UPDATE</DefineConstants>

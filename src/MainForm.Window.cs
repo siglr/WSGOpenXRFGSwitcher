@@ -10,6 +10,8 @@ public sealed partial class MainForm
     void InitializeWindowPlacement() {
         Load += (_, _) => {
             if (preview) return;
+            var area = Screen.FromControl(this).WorkingArea;
+            MinimumSize = new Size(Math.Min(LogicalPixels(1050), area.Width), Math.Min(LogicalPixels(800), area.Height));
             if (state.Window is { Width: > 0, Height: > 0 } saved) {
                 StartPosition = FormStartPosition.Manual;
                 RestoreWindowPlacement(saved);
@@ -30,7 +32,7 @@ public sealed partial class MainForm
         // Select the nearest remaining monitor if the original monitor was disconnected.
         var area = Screen.FromPoint(new Point(saved.X, saved.Y)).WorkingArea;
         // Fit even on a smaller monitor; the workspace can scroll.
-        MinimumSize = new Size(Math.Min(1050, area.Width), Math.Min(800, area.Height));
+        MinimumSize = new Size(Math.Min(LogicalPixels(1050), area.Width), Math.Min(LogicalPixels(800), area.Height));
         Bounds = saved.Fit(area, MinimumSize);
         WindowState = saved.Maximized ? FormWindowState.Maximized : FormWindowState.Normal;
     }

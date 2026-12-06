@@ -24,7 +24,25 @@ public sealed partial class MainForm
                 bottom = row.Bottom + row.Margin.Bottom;
             }
         }
-        ClientSize = new Size(1040, 900);
+        // Exercise real native selection/list heights under a much larger font
+        // as a display-scale stress test without changing Windows settings.
+        var originalComboFont = games.Font;
+        var addGameButton = games.Parent!.Controls.OfType<Button>().Single();
+        var originalButtonFont = addGameButton.Font;
+        foreach (var scaleFactor in new[] { 1f, 1.5f, 2f, 2.5f }) {
+            using var comboFont = new Font(originalComboFont.FontFamily, originalComboFont.Size * scaleFactor, originalComboFont.Style);
+            using var buttonFont = new Font(originalButtonFont.FontFamily, originalButtonFont.Size * scaleFactor, originalButtonFont.Style);
+            games.Font = comboFont; addGameButton.Font = buttonFont; PerformLayout();
+            var text = DpiSizing.Measure(games, "Ag");
+            Check(((DpiComboBox)games).SelectionHeight >= text.Height && games.ItemHeight >= text.Height && games.Height >= text.Height,
+                "Native combo selected and dropdown rows fit font scale " + scaleFactor);
+            Check(addGameButton.Height >= DpiSizing.Measure(addGameButton, addGameButton.Text).Height + DpiSizing.Pixels(6, DeviceDpi),
+                "Inline button text fits font scale " + scaleFactor);
+            games.Font = originalComboFont; addGameButton.Font = originalButtonFont;
+        }
+        Check(new[] { 96, 120, 144, 192, 240 }.Select(dpi => DpiSizing.Pixels(24, dpi)).SequenceEqual(new[] { 24, 30, 36, 48, 60 }),
+            "Logical sizing scales monotonically from 100 to 250 percent DPI");
+        ClientSize = LogicalSize(1040, 900);
         state.ProviderRoot = @"C:\OpenXR FG"; // Display-only fixture; preview cannot install providers.
         SetStatus("");
         state.ActiveProvider = ProviderId.Off;
@@ -229,7 +247,7 @@ public sealed partial class MainForm
                     "Disclosure headers stay aligned after switching to " + id);
             }
         }
-        ClientSize = new Size(1040, 800);
+        ClientSize = LogicalSize(1040, 800);
         SetStatus("Right-click the active OFXR icon in the Windows notification area for advanced settings. Refresh WSG after making changes. "
             + "This long diagnostic fixture checks that a complete status message wraps when the window is narrow. "
             + "The final sentence must remain visible, with no clipped lines or missing words.");
@@ -248,12 +266,12 @@ public sealed partial class MainForm
         choices[ProviderId.Djules].Checked = true; SetLight(false);
         SavePreview(Path.Combine(output, "ofxr-alignment-dark.png"));
         var compactApplyWidth = apply.Width;
-        ClientSize = new Size(1380, 900); PerformLayout();
+        ClientSize = LogicalSize(1380, 900); PerformLayout();
         Check(apply.Width > compactApplyWidth && apply.Width == installationDetails.HeaderBounds.Width
             && apply.RectangleToScreen(apply.ClientRectangle).Left == installationDetails.HeaderBounds.Left,
             "Apply stretches to the section-header width when the window is resized");
         SavePreview(Path.Combine(output, "apply-wide-dark.png"));
-        ClientSize = new Size(1040, 800);
+        ClientSize = LogicalSize(1040, 800);
         updateStatus.Text = "djules OFXR: reviewed release.\nelliott OFXR: reviewed release.\nVectorXR: reviewed release.";
         installationDetails.SetExpanded(true); PerformLayout();
         File.WriteAllText(Path.Combine(output, "section-layout.json"), Json.Write(new {
@@ -272,10 +290,10 @@ public sealed partial class MainForm
         var gap = apply.RectangleToScreen(apply.ClientRectangle).Top - updateStatus.RectangleToScreen(updateStatus.ClientRectangle).Bottom;
         Check(gap <= 28 * DeviceDpi / 96, "No unused block remains below installation details");
         for (var i = 0; i < 4; i++) {
-            ClientSize = new Size(1040, 800); moreOptions.SetExpanded(true); installationDetails.SetExpanded(true);
+            ClientSize = LogicalSize(1040, 800); moreOptions.SetExpanded(true); installationDetails.SetExpanded(true);
             PerformLayout(); workspace.ScrollControlIntoView(updateStatus);
             Check(workspace.VerticalScroll.Visible, "Expanded content scrolls at compact height, cycle " + i);
-            ClientSize = new Size(1380, 1050); moreOptions.SetExpanded(false); installationDetails.SetExpanded(false);
+            ClientSize = LogicalSize(1380, 1050); moreOptions.SetExpanded(false); installationDetails.SetExpanded(false);
             PerformLayout(); workspace.PerformLayout(); workspace.Update();
             Check(!workspace.VerticalScroll.Visible && workspace.AutoScrollPosition.Y == 0,
                 "Resize and collapse remove the scrollbar and stale scroll offset, cycle " + i);

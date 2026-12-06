@@ -1,3 +1,11 @@
+# v0.1.9 official preview — December 6, 2026
+
+Microsoft Defender custom scans of the exact package directory and ZIP completed with exit 0 and no threats. Antivirus and real-time protection enabled; engine 1.1.26100.4, signatures 1.463.635.0.
+
+ZIP SHA-256: aead6ebf6d55902ea265d868e5a73d2ea99aa2d8a143a8bd86f87d23f7dee240
+
+Release signature, archive hash and all 18 managed files verified. No claim of Authenticode publisher signing.
+
 # v0.1.8 official preview — December 6, 2026
 
 Microsoft Defender custom scans of the exact signed package directory and ZIP completed with exit 0 and no threats. Antivirus and real-time protection were enabled; engine 1.1.26100.4, signatures 1.463.635.0. No security settings changed.

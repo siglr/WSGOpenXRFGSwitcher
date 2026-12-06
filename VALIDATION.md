@@ -1,3 +1,9 @@
+## WSG 0.1.9 DPI scaling preview — December 6, 2026
+
+The main window uses per-monitor DPI awareness and logical layout scaling. Owner-drawn dropdowns resize their selected field and rows to the actual font; adjacent buttons fit their measured captions. The test computer reports 110 DPI. Native combo and button font-stress cases at 100%, 150%, 200% and 250% passed, as did logical DPI sizing checks. This is not physical validation on the reporting user's display.
+
+588 core, 41 updater and 156 isolated UI checks passed for the official configuration, including the existing Tiger discovery and native tuning coverage. Installed test copy preserves settings and active setup. User authorized public preview publication; physical display feedback remains pending.
+
 ## WSG 0.1.8 official preview — December 6, 2026
 
 Tiger's Version dropdown is driven by official GitHub release discovery rather than a built-in list of uninstalled builds. Numeric descending order was verified with the current twelve official assets, including v1185, v994, v983, v773, v682 before v681. Installed releases and presets remain usable offline. Tiger owns its tuning through the native UI; switching changes only activation, preserving native settings.

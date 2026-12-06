@@ -61,6 +61,7 @@ public sealed partial class MainForm : Form
         menu.Items.Add("Open WSG Switcher", null, (_, _) => Restore());
         exitMenu.Click += async (_, _) => await RequestExit(); menu.Items.Add(exitMenu);
         tray.ContextMenuStrip = menu; tray.DoubleClick += (_, _) => Restore();
+        SuspendLayout();
         BuildLayout();
         games.DropDown += (_, _) => SizeGameDropDown();
         games.SelectedIndexChanged += (_, _) => { if (loading) return; SaveControls(); LoadGame(); };
@@ -135,9 +136,14 @@ public sealed partial class MainForm : Form
         Activated += (_, _) => { if (sessionReady && Visible && !busy) RefreshOnReturn(); };
         FormClosed += (_, _) => statusTimer.Dispose();
         InitializeWindowPlacement();
+        AutoScaleDimensions = new SizeF(96F, 96F);
+        AutoScaleMode = AutoScaleMode.Dpi;
+        ResumeLayout(true);
     }
+    int LogicalPixels(int value) => DpiSizing.Pixels(value, DeviceDpi);
+    Size LogicalSize(int width, int height) => new(LogicalPixels(width), LogicalPixels(height));
     static ComboBox Combo() {
-        var combo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 180, IntegralHeight = false, DropDownHeight = 220, FlatStyle = FlatStyle.Flat, DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 23 };
+        var combo = new DpiComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 180, IntegralHeight = false, DropDownHeight = 220, FlatStyle = FlatStyle.Flat, DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 23 };
         combo.DrawItem += (_, e) => {
             using var brush = new SolidBrush(combo.BackColor); e.Graphics.FillRectangle(brush, e.Bounds);
             var label = e.Index < 0 ? "" : combo.GetItemText(combo.Items[e.Index]) ?? "";
@@ -156,11 +162,10 @@ public sealed partial class MainForm : Form
     static void AlignInlineButton(Button button, ComboBox combo) {
         button.AutoSize = false; button.MinimumSize = new Size(110, 0); button.Padding = new Padding(8, 0, 8, 0);
         void Align() {
-            button.Height = combo.Height;
-            // Match ThemeButton's literal text rendering: '&' is visible, not a mnemonic.
-            var textWidth = TextRenderer.MeasureText(button.Text, button.Font, Size.Empty,
-                TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine).Width;
-            button.Width = Math.Max(110, textWidth + (int)Math.Ceiling(32 * button.DeviceDpi / 96.0));
+            // Match the actual font on this monitor; fixed pixels clipped labels at high DPI.
+            var textSize = DpiSizing.Measure(button, button.Text);
+            button.Height = Math.Max(combo.Height, textSize.Height + DpiSizing.Pixels(8, button.DeviceDpi));
+            button.Width = Math.Max(DpiSizing.Pixels(110, button.DeviceDpi), textSize.Width + DpiSizing.Pixels(32, button.DeviceDpi));
             button.Margin = combo.Margin;
         }
         combo.SizeChanged += (_, _) => Align(); combo.MarginChanged += (_, _) => Align();
@@ -212,7 +217,7 @@ public sealed partial class MainForm : Form
             multiplier.Items.AddRange(Tig3rMultipliers(settings.Method));
             quality.Items.AddRange(["fast", "medium", "slow"]);
         } else { method.Items.AddRange(id == ProviderId.Elliott ? ["nvidia", "fidelityfx", "vectors", "dlss", "hybrid", "extrapolate"] : ["nvidia", "fidelityfx"]); multiplier.Items.AddRange(id == ProviderId.Elliott ? ["2x", "3x", "auto"] : DjulesFourXSelected() ? ["2x", "3x", "4x"] : ["2x", "3x"]); quality.Items.AddRange(["fast", "medium", "slow"]); }
-        method.Width = id == ProviderId.Tig3r ? 240 : 185;
+        method.Width = LogicalPixels(id == ProviderId.Tig3r ? 240 : 185);
         scale.Items.AddRange(ModernDjulesSelected() || id == ProviderId.Tig3r ? ["25", "50", "75", "100"] : ["50", "75", "100"]);
         method.SelectedItem = settings.Method; multiplier.SelectedItem = multiplier.Items.Contains(settings.Multiplier) ? settings.Multiplier : "2x"; quality.SelectedItem = settings.Quality; scale.SelectedItem = settings.FlowResolution.ToString();
         overlay.Checked = settings.Overlay; preferFps.Checked = settings.PreferFps; lowerVram.Checked = settings.LowerVram;
@@ -314,7 +319,7 @@ public sealed partial class MainForm : Form
             var list = state.Installations.Where(i => i.Provider == provider.Id).ToArray();
             var combo = versions[provider.Id]; combo.Items.Clear();
             combo.Tag = list.Select(i => i.Version).ToHashSet(StringComparer.Ordinal);
-            combo.DropDownWidth = 340;
+            combo.DropDownWidth = LogicalPixels(340);
             foreach (var release in providers.Catalog.VersionsNewestFirst(provider.Id, list.Select(i => i.Version))) combo.Items.Add(release.Version);
             var desired = loadedGame?.Versions.GetValueOrDefault(provider.Id);
             combo.SelectedItem = desired;
