@@ -25,23 +25,29 @@ static class Tig3rTests
         }
         var offText = Tig3rConfiguration.Patch("[ofxr]\noverlay_enabled=1\n", settings with { Overlay = false }, contract: Tig3rConfiguration.ModernContract);
         check(offText.Contains("overlay_enabled=0"), "Modern overlay can be switched off explicitly");
-        await reject(() => Task.Run(() => adapter.ValidateCapabilities(release, settings with { Multiplier = "4x" })), "Legacy Tiger refuses 4X");
+        await reject(() => Task.Run(() => Tig3rConfiguration.Validate(settings with { Multiplier = "4x" }, release.SettingsContract)), "Legacy Tiger refuses 4X");
         var existing = "[ofxr]\nnr_enabled=1\nafw_only=1\ncustom=keep\n[route.ofxr_new]\npreset=2\nscale=0\nprefer_fps=0\nbackward=1\n[route.ofxr_djules]\npreset=0\ntriple_frame_gen=1\n[dlssg]\npreset=3\n[other]\ncustom=keep\n";
         foreach (var route in Tig3rConfiguration.Routes) {
             var current = EngineSettings.Defaults(ProviderId.Tig3r) with { Method = route, Quality = "fast", FlowResolution = 25, LowerVram = true,
                 Multiplier = Tig3rConfiguration.SupportsThreeX(route) ? "3x" : "2x", OverlayPosition = "elliott_controller" };
             adapter.ValidateCapabilities(release, current);
             game.Settings[ProviderId.Tig3r] = current;
-            var text = adapter.PrepareConfiguration(existing, game, true, false, release);
+            var text = Tig3rConfiguration.Patch(existing, current, contract: release.SettingsContract);
             check(text.Contains("nr_enabled=1") && text.Contains("afw_only=1") && text.Contains("[other]\r\ncustom=keep") && text.Contains("[dlssg]\r\npreset=3"),
                 route + " preserves advanced, unknown and DLSS-G model settings");
             check(text.Contains("overlay_position=5") && text.Contains("scale=3") && text.Contains("separate_synthesis=1") && text.Contains("frame_generation="),
                 route + " writes native numeric controls and selected preference bank");
             if (!Tig3rConfiguration.SupportsThreeX(route))
-                await reject(() => Task.Run(() => adapter.ValidateCapabilities(release, current with { Multiplier = "3x" })), route + " refuses unsupported 3X");
+                await reject(() => Task.Run(() => Tig3rConfiguration.Validate(current with { Multiplier = "3x" }, release.SettingsContract)), route + " refuses unsupported 3X");
         }
         game.Settings[ProviderId.Tig3r] = settings;
-        var patched = adapter.PrepareConfiguration(existing, game, true, false, release);
+        var patched = Tig3rConfiguration.Patch(existing, settings, contract: release.SettingsContract);
+        foreach (var r in new[] { release, modernRelease }) {
+            var expected = OfxrConfiguration.PatchSection(existing, "ofxr", new() { ["enabled"] = "1" });
+            game.Settings[ProviderId.Tig3r] = settings with { Method = "unrecognized-by-WSG", Multiplier = "4x" };
+            check(adapter.PrepareConfiguration(existing, game, true, false, r) == expected, "Reviewed Tiger changes only activation; native tuning remains untouched");
+        }
+        game.Settings[ProviderId.Tig3r] = settings;
         check(patched.Contains("[route.ofxr_djules]\r\npreset=0\r\ntriple_frame_gen=1") && patched.Contains("prefer_fps=0") && patched.Contains("backward=1"),
             "Active-bank patch preserves inactive modes and unowned active-bank tuning");
         await reject(() => Task.Run(() => adapter.ValidateCapabilities(release with { SettingsContract = "future-format" }, settings)), "Unknown native settings contracts are refused");
@@ -73,7 +79,7 @@ static class Tig3rTests
             SafeFiles.AtomicWrite(host.Tig3rSettingsPath, existing);
             await fixture.Apply();
             var profile = host.Tig3rGameSettingsPath(fixture.Game);
-            check(File.ReadAllText(profile).Contains("backend=2") && !File.ReadAllText(host.TraySettingsPath).Contains("[route."), "Tig3r writes its own game profile, without contaminating legacy tray.ini");
+            check(File.ReadAllText(profile).Contains("enabled=1") && File.ReadAllText(profile).Contains("custom=keep") && !File.ReadAllText(host.TraySettingsPath).Contains("[route."), "Tig3r writes its own game profile, without contaminating legacy tray.ini");
             fixture.Game.Provider = target;
             await fixture.Apply();
             check(fixture.State.ActiveProvider == target && !fixture.Coordinator.RecoveryPending && File.Exists(profile), "Tig3r -> " + target + " commits and preserves native game tuning");
@@ -119,7 +125,7 @@ static class Tig3rTests
             var saved = fixture.State.AppliedSetup!;
             check(SetupSelection.MatchesApplied(fixture.State, fixture.Game, true), "A native applied snapshot compares by settings values");
             fixture.Game.For(ProviderId.Tig3r).Quality = "fast";
-            check(!SetupSelection.MatchesApplied(fixture.State, fixture.Game, true) && saved.For(ProviderId.Tig3r).Quality == "medium", "Native setting edits invalidate Applied without modifying its snapshot");
+            check(SetupSelection.MatchesApplied(fixture.State, fixture.Game, true) && saved.For(ProviderId.Tig3r).Quality == "medium", "Obsolete WSG Tiger tuning preferences do not invalidate an applied native setup");
         }
         var tags = Encoding.UTF8.GetBytes("[{\"tag_name\":\"old\",\"published_at\":\"2026-09-01T00:00:00Z\"},{\"tag_name\":\"beta\",\"prerelease\":true,\"published_at\":\"2026-10-25T00:00:00Z\"},{\"tag_name\":\"draft\",\"draft\":true,\"published_at\":\"2026-10-26T00:00:00Z\"}]");
         check(ProviderManager.ReleaseTag(ProviderId.Tig3r, tags) == "beta", "New-provider update checks include published betas and exclude drafts");

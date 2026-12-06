@@ -74,7 +74,7 @@ static class SetupTests
             selected.KeepVectorFeatures = false;
             if (provider != ProviderId.Off) {
                 selected.For(provider).Overlay = false;
-                check(!SetupSelection.MatchesApplied(applied, selected, true), provider + " edited settings require Apply");
+                check(SetupSelection.MatchesApplied(applied, selected, true) == (provider == ProviderId.Tig3r), provider + " native tuning ignored only for Tiger");
                 selected.Settings.Clear(); selected.Versions[provider] = "v2";
                 check(!SetupSelection.MatchesApplied(applied, selected, true), provider + " different version requires Apply");
             }

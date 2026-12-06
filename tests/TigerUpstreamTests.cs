@@ -54,8 +54,32 @@ static class TigerUpstreamTests {
         var key = File.ReadAllText(Path.Combine(repo, "assets/trust-public.pem"));
         string envelope = File.ReadAllText(Path.Combine(repo, "assets/catalog.signed.json"));
         var catalog = new Catalog(envelope, key);
+        check(!catalog.VersionsNewestFirst(ProviderId.Tig3r).Any(), "No built-in Tiger dropdown fallback before discovery");
+        check(catalog.VersionsNewestFirst(ProviderId.Tig3r, ["v0.4.0"]).Single().Version == "v0.4.0", "Installed reviewed Tiger remains selectable offline");
         var storage = new Storage(Path.Combine(root, "tiger-upstream"));
         catalog.SetDiscovery(assets);
+        var sorted = catalog.VersionsNewestFirst(ProviderId.Tig3r).ToArray();
+        check(sorted.Length == 2 && sorted[0].Key == assets[1].Key && sorted[1].Key == assets[0].Key,
+            "Only live Tiger releases sort by numeric version and build descending");
+        check(catalog.VersionsNewestFirst(ProviderId.Djules).Select(r => r.Version).SequenceEqual(new[] { "0.2.14.3", "0.2.14.2", "0.2.14.1", "0.2.13.4", "0.2.13.3" }),
+            "Other provider versions sort newest first");
+        var livePath = Environment.GetEnvironmentVariable("WSG_TIGER_RELEASE_FIXTURE");
+        if (!string.IsNullOrWhiteSpace(livePath)) {
+            var live = new Catalog(envelope, key);
+            live.SetDiscovery(TigerUpstream.Parse(File.ReadAllBytes(livePath)));
+            var liveRows = live.VersionsNewestFirst(ProviderId.Tig3r).ToArray();
+            check(liveRows.Length >= 5 && liveRows.Select(r => r.Key).Distinct().Count() == liveRows.Length,
+                "Live release fixture combines unique reviewed and discovered builds");
+            var positions = liveRows.Select(r => r.Url.Split('/').Last()).ToArray();
+            Console.WriteLine("Live dropdown (newest first): " + string.Join(" | ", positions));
+            int Position(string name) => Array.FindIndex(positions, s => s.Equals(name, StringComparison.OrdinalIgnoreCase));
+            check(Position("OFXR-BRIDGE-0.4.0-v1185.zip") >= 0
+                && Position("OFXR-BRIDGE-0.4.0-v1185.zip") < Position("OFXR-BRIDGE-0.3.3-v994.zip")
+                && Position("OFXR-BRIDGE-0.3.3-v994.zip") < Position("OFXR-BRIDGE-0.3.3-v983.zip")
+                && Position("OFXR-BRIDGE-0.3.3-v983.zip") < Position("OFXR-BRIDGE-0.3.2-v773.zip")
+                && Position("OFXR-BRIDGE-0.3.1-v682.zip") >= 0 && Position("OFXR-BRIDGE-0.3.1-v682.zip") < Position("OFXR-BRIDGE-0.3.1-v681.zip"),
+                "Live Tiger releases place 1185, 994, 983 and 773 in descending order");
+        }
         check(catalog.AvailableReleases.Any(r => r.Key == first.Key) && !catalog.Document.Releases.Any(r => r.Key == first.Key), "Discovery leaves signed catalog unchanged");
         await reject(() => Task.FromResult(catalog.Get(first.Key)), "Discovery alone cannot authorize activation");
         var accepted = catalog.AcceptUpstream(storage, first, bytes);

@@ -270,7 +270,13 @@ public sealed partial class MainForm : Form
     }
     void UpdateCapabilityControls() {
         var id = loadedGame?.Provider ?? ProviderId.Off;
-        var upstream = TigerUpstream.IsUpstream(SelectedRelease());
+        var upstream = id == ProviderId.Tig3r;
+        if (id == ProviderId.Tig3r && SelectedRelease() == null) {
+            foreach (var control in new Control[] { method, multiplier, quality, scale, overlayPosition }) control.Parent!.Visible = false;
+            lowerVram.Visible = preferFps.Visible = djulesOptions.Visible = overlayOptionsHeading.Visible = overlayDetails.Visible = false;
+            setupHint.Text = versions[id].Items.Count == 0 ? "No GitHub releases available yet. Check for updates to refresh." : "Choose a GitHub release in Version.";
+            return;
+        }
         var native = id is ProviderId.Elliott or ProviderId.Tig3r && method.SelectedItem as string == "dlss";
         var forcedDepth = id is ProviderId.Djules or ProviderId.Elliott && multiplier.SelectedItem as string is "3x" or "4x" or "auto";
         if (forcedDepth) preferFps.Checked = true;
@@ -293,7 +299,7 @@ public sealed partial class MainForm : Form
         var beta = SelectedRelease()?.Prerelease == true ? "Beta • " : "";
         if (upstream) {
             foreach (var control in new Control[] { method, multiplier, quality, scale, overlayPosition }) control.Parent!.Visible = false;
-            lowerVram.Visible = false; setupHint.Text = "Official GitHub build (not independently reviewed by WSG). Apply, then use the provider's native tray or in-game settings."; return;
+            lowerVram.Visible = false; setupHint.Text = "Apply the selected Tiger build, then use its native tray or in-game settings."; return;
         }
         if (id == ProviderId.Tig3r) { method.Parent!.Visible = multiplier.Parent!.Visible = overlayPosition.Parent!.Visible = true; lowerVram.Visible = true; }
         setupHint.Text = id == ProviderId.Tig3r ? beta + (native ? "DLSS-G needs compatible hardware and DLSS inputs; 3X needs supported multi-frame hardware."
@@ -309,9 +315,10 @@ public sealed partial class MainForm : Form
             var combo = versions[provider.Id]; combo.Items.Clear();
             combo.Tag = list.Select(i => i.Version).ToHashSet(StringComparer.Ordinal);
             combo.DropDownWidth = 340;
-            foreach (var release in providers.Catalog.AvailableReleases.Where(r => r.Provider == provider.Id && providers.Catalog.Supports(r))) combo.Items.Add(release.Version);
+            foreach (var release in providers.Catalog.VersionsNewestFirst(provider.Id, list.Select(i => i.Version))) combo.Items.Add(release.Version);
             var desired = loadedGame?.Versions.GetValueOrDefault(provider.Id);
-            combo.SelectedItem = desired; if (combo.SelectedIndex < 0) combo.SelectedItem = providers.Catalog.Latest(provider.Id).Version;
+            combo.SelectedItem = desired;
+            if (combo.SelectedIndex < 0 && provider.Id != ProviderId.Tig3r) combo.SelectedItem = providers.Catalog.Latest(provider.Id).Version;
             providerStatus[provider.Id].Text = list.Length == 0 ? "Download available" : "Installed";
         }
         loading = wasLoading;
@@ -320,7 +327,7 @@ public sealed partial class MainForm : Form
     void SaveControls(string? methodOverride = null) {
         if (loading || loadedGame == null) return;
         var s = loadedGame.For(loadedGame.Provider);
-        if (!TigerUpstream.IsUpstream(SelectedRelease())) {
+        if (loadedGame.Provider != ProviderId.Tig3r) {
             if (methodOverride != null) s.Method = methodOverride;
             else if (method.SelectedItem is string m) s.Method = m;
             if (multiplier.SelectedItem is string rate) s.Multiplier = rate;

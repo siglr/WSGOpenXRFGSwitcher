@@ -70,6 +70,6 @@ public static class SetupSelection
         if (!verified || selected == null || saved == null || state.ActiveProvider != saved.Provider
             || saved.Id != selected.Id || saved.Provider != selected.Provider || saved.KeepVectorFeatures != selected.KeepVectorFeatures) return false;
         return selected.Provider == ProviderId.Off || (saved.Versions.GetValueOrDefault(selected.Provider) == selected.Versions.GetValueOrDefault(selected.Provider)
-            && saved.Settings.GetValueOrDefault(selected.Provider, EngineSettings.Defaults(selected.Provider)) == selected.Settings.GetValueOrDefault(selected.Provider, EngineSettings.Defaults(selected.Provider)));
+            && (selected.Provider == ProviderId.Tig3r || saved.Settings.GetValueOrDefault(selected.Provider, EngineSettings.Defaults(selected.Provider)) == selected.Settings.GetValueOrDefault(selected.Provider, EngineSettings.Defaults(selected.Provider))));
     }
 }

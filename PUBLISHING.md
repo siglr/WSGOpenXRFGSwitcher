@@ -84,7 +84,7 @@ and accepts newer signed provider catalogs from the fixed product feed.
 
 ## Provider updates without a WSG rebuild
 
-Tiger's official GitHub releases are discovered directly in the application. No WSG catalog rebuild is needed to expose a compatible portable ZIP with a published asset SHA-256. An explicitly accepted asset has its full inventory pinned in a separate current-user protected local record, never in the signed product catalog. The native-settings mode does not claim support for new generation-specific controls; unknown package layouts or unverified activation fail closed. The existing signed catalog remains the reviewed fallback and continues to protect prior package identities.
+Tiger's official GitHub releases are discovered directly in the application. No WSG catalog rebuild is needed to expose a compatible portable ZIP with a published asset SHA-256. An explicitly accepted asset has its full inventory pinned in a separate current-user protected local record, never in the signed product catalog. The native-settings mode does not claim support for new generation-specific controls; unknown package layouts or unverified activation fail closed. The signed catalog continues to protect prior package identities, but only official GitHub discoveries and already-installed versions appear in the Tiger dropdown. Native settings are used for every Tiger build.
 
 Review upstream downloads, exact hashes/inventories and configuration compatibility
 in assets/catalog.reviewed.json. Preserve existing entries and package identities.

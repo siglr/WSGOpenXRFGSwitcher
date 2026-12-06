@@ -42,14 +42,13 @@ public sealed class Tig3rAdapter : IProviderAdapter
     public bool UsesOfficialInstaller => false;
     public string PrepareConfiguration(string existing, GamePreset game, bool enableFrameGeneration, bool keepOtherFeatures, CatalogRelease? release = null) {
         ValidateCapabilities(release ?? throw new InvalidDataException("Verified tig3rmast3r settings metadata is required."), game.For(Id));
-        return TigerUpstream.IsUpstream(release) ? OfxrConfiguration.PatchSection(existing, "ofxr", new Dictionary<string,string> { ["enabled"] = enableFrameGeneration ? "1" : "0" }) : Tig3rConfiguration.Patch(existing, game.For(Id), enableFrameGeneration, release!.SettingsContract);
+        // Tiger owns all tuning; switching only controls activation.
+        return OfxrConfiguration.PatchSection(existing, "ofxr", new Dictionary<string,string> { ["enabled"] = enableFrameGeneration ? "1" : "0" });
     }
     public void ValidateCapabilities(CatalogRelease release, EngineSettings settings) {
-        if (TigerUpstream.IsUpstream(release)) return;
-        if (release.Provider != Id || !Tig3rConfiguration.SupportsContract(release.SettingsContract))
-            throw new InvalidDataException("This tig3rmast3r settings format requires a newer WSG version.");
-        if (settings.Method == "dlss" && !release.NativeDlss) throw new InvalidDataException("This release does not include DLSS frame generation.");
-        Tig3rConfiguration.Validate(settings, release.SettingsContract);
+        if (release.Provider != Id || !(Tig3rConfiguration.SupportsContract(release.SettingsContract) || TigerUpstream.IsUpstream(release)))
+            throw new InvalidDataException("Verified Tiger release metadata is required.");
+        // Do not validate legacy WSG tuning choices; the selected build owns them.
     }
 }
 public static class ProviderAdapters

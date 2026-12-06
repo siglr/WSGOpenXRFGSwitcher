@@ -1,3 +1,9 @@
+## WSG 0.1.8 official preview — December 6, 2026
+
+Tiger's Version dropdown is driven by official GitHub release discovery rather than a built-in list of uninstalled builds. Numeric descending order was verified with the current twelve official assets, including v1185, v994, v983, v773, v682 before v681. Installed releases and presets remain usable offline. Tiger owns its tuning through the native UI; switching changes only activation, preserving native settings.
+
+588 core, 41 updater and 147 isolated UI checks passed on the official release configuration; package signatures, 18 managed file hashes and ZIP checksum verified. The user approved the 0.1.8 candidate; hardware acceptance matrix remains incomplete. Preview status retained.
+
 ## WSG 0.1.6 direct release discovery candidate (supersedes earlier candidate)
 
 The app queried the official GitHub release API and found twelve standalone Tiger assets; the v994 nightly downloaded successfully, matched GitHub's digest, and its complete 192-file inventory was verified without installing or executing it. Signed catalog remains unchanged. Explicitly accepted official assets are pinned in a separate protected local record. New builds use native settings with the existing activation and recovery checks.

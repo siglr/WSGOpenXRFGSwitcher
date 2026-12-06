@@ -83,6 +83,30 @@ public sealed class Catalog
         if (!Supports(release)) throw new InvalidDataException("This mod version needs WSG " + release.MinimumSwitcherVersion + " or newer for its settings. Update WSG first.");
         return release;
     }
+    // Tiger choices come from GitHub; installed versions remain selectable offline for switching.
+    public IEnumerable<CatalogRelease> VersionsNewestFirst(ProviderId provider, IEnumerable<string>? installedVersions = null) =>
+        AvailableReleases.Where(r => r.Provider == provider && Supports(r)
+            && (provider != ProviderId.Tig3r || (installedVersions?.Contains(r.Version, StringComparer.Ordinal) ?? false)
+                || discovered.Any(d => d.Key == r.Key || d.Url == r.Url && d.Sha256 == r.Sha256)))
+            .OrderByDescending(r => ReleaseVersion(r).Version)
+            .ThenByDescending(r => ReleaseVersion(r).Build)
+            .ThenBy(r => r.Prerelease)
+            .ThenBy(r => TigerUpstream.IsUpstream(r))
+            .ThenByDescending(r => r.PublishedAt)
+            .ThenByDescending(r => r.UpstreamAssetId)
+            .ThenBy(r => r.Key, StringComparer.Ordinal);
+    static (Version Version, long Build) ReleaseVersion(CatalogRelease release) {
+        // Tiger's curated and discovered IDs differ; the asset filename exposes
+        // the real build number even for tags such as v0.4.0.
+        var label = release.Provider == ProviderId.Tig3r
+            ? release.Url.Split('/').Last().Replace("OFXR-BRIDGE-", "", StringComparison.OrdinalIgnoreCase)
+            : release.Version;
+        var match = System.Text.RegularExpressions.Regex.Match(label, @"^v?(\d+\.\d+(?:\.\d+){0,2})(?:[-.]|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        var version = match.Success && Version.TryParse(match.Groups[1].Value, out var parsed)
+            ? new Version(parsed.Major, parsed.Minor, Math.Max(0, parsed.Build), Math.Max(0, parsed.Revision)) : new Version(0, 0, 0, 0);
+        var buildMatch = System.Text.RegularExpressions.Regex.Match(label, @"-v(\d+)(?:[-.]|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        return (version, buildMatch.Success && long.TryParse(buildMatch.Groups[1].Value, out var build) ? build : 0);
+    }
     public CatalogRelease Latest(ProviderId provider) => Document.Releases.Last(r => r.Provider == provider && Supports(r));
     public Catalog ReviewUpdate(string envelope) {
         var next = new Catalog(envelope, publicKey);

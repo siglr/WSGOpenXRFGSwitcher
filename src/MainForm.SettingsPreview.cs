@@ -34,37 +34,32 @@ public sealed partial class MainForm
         Check(!moreOptions.Expanded && !installationDetails.Expanded, "Secondary sections start collapsed");
         Check(choices.Count == 5 && choices.ContainsKey(ProviderId.Tig3r), "Five provider cards include the new standalone fork");
         choices[ProviderId.Tig3r].Checked = true;
+        Check(versions[ProviderId.Tig3r].Items.Count == 0 && !installButtons[ProviderId.Tig3r].Enabled, "Tiger has no built-in fallback before GitHub discovery");
+        var fixtureAssets = TigerUpstream.Parse(System.Text.Encoding.UTF8.GetBytes(Json.Write(
+            providers.Catalog.Document.Releases.Where(r => r.Provider == ProviderId.Tig3r).Select((r, i) => new {
+                tag_name = r.Url.Split('/')[^2], draft = false, prerelease = r.Prerelease,
+                published_at = "2026-12-06T01:00:00Z", assets = new[] { new {
+                    id = 1000 + i, name = r.Url.Split('/').Last(), state = "uploaded", size = r.Size,
+                    digest = "sha256:" + r.Sha256, browser_download_url = r.Url } }
+            }).ToArray())));
+        providers.Catalog.SetDiscovery(fixtureAssets); PopulateVersions();
+        Check(versions[ProviderId.Tig3r].SelectedIndex == -1, "No Tiger version is automatically selected");
         versions[ProviderId.Tig3r].SelectedItem = "0.3.0-beta-v663";
-        Check(method.Items.Count == 7 && method.SelectedItem as string == "ofxr_new" && lowerVram.Text == "Fast mode" && !lowerVram.Checked,
-            "Tig3r exposes seven modes with native factory defaults");
-        Check(overlayPosition.Items.Count == 7 && overlayPosition.SelectedItem as string == "elliott_bottom" && setupHint.Text.Contains("Beta"),
-            "Beta status and all native FPS-counter positions are visible");
         moreOptions.SetExpanded(true);
-        Check(!preferFps.Visible && lowerVram.Visible && !djulesOptions.Visible && advanced.Text == "Provider settings…",
-            "Tig3r uses its own performance controls and a real settings action");
-        foreach (var route in Tig3rConfiguration.Routes) {
-            method.SelectedItem = route;
-            Check(multiplier.Items.Count == (Tig3rConfiguration.SupportsThreeX(route) ? 2 : 1), route + " offers only supported multipliers");
-            Check(scale.Parent!.Visible == Tig3rConfiguration.UsesOpticalFlow(route), route + " shows flow controls only when applicable");
+        foreach (var version in new[] { "0.3.0-beta-v663", "v0.4.0" }) {
+            versions[ProviderId.Tig3r].SelectedItem = version;
+            Check(!method.Parent!.Visible && !multiplier.Parent!.Visible && !quality.Parent!.Visible && !scale.Parent!.Visible && !overlayPosition.Parent!.Visible && !lowerVram.Visible && !advanced.Visible && setupHint.Text.Contains("native tray"), "Reviewed Tiger uses its own app for tuning: " + version);
         }
-        method.SelectedItem = "ofxr_djules"; multiplier.SelectedItem = "3x"; quality.SelectedItem = "slow";
-        method.SelectedItem = "ofxr_new";
-        Check(multiplier.SelectedItem as string == "2x" && quality.SelectedItem as string == "medium", "The next mode restores its independent defaults");
-        method.SelectedItem = "ofxr_djules";
-        Check(multiplier.SelectedItem as string == "3x" && quality.SelectedItem as string == "slow", "Returning to a mode restores unsaved native preferences");
-        versions[ProviderId.Tig3r].SelectedItem = "v0.4.0";
-        method.SelectedItem = "ofxr_new";
-        Check(multiplier.Items.Contains("4x"), "Modern Tiger offers 4X on optical flow");
-        multiplier.SelectedItem = "4x";
-        versions[ProviderId.Tig3r].SelectedItem = "0.3.0-beta-v663";
-        Check(multiplier.SelectedItem as string == "2x" && !multiplier.Items.Contains("4x"), "Legacy Tiger refuses unsupported multiplier on version switch");
         var upstream = TigerUpstream.Parse(System.Text.Encoding.UTF8.GetBytes("[{\"tag_name\":\"test\",\"draft\":false,\"prerelease\":true,\"published_at\":\"2026-12-06T01:00:00Z\",\"assets\":[{\"id\":101,\"name\":\"OFXR-BRIDGE-0.4.1-v1200.zip\",\"state\":\"uploaded\",\"size\":1,\"digest\":\"sha256:" + new string('a',64) + "\",\"browser_download_url\":\"https://github.com/tig3rmast3r/OFXR-Bridge/releases/download/test/OFXR-BRIDGE-0.4.1-v1200.zip\"}]}]"));
-        providers.Catalog.SetDiscovery(upstream); PopulateVersions(); versions[ProviderId.Tig3r].SelectedItem = upstream[0].Version;
+        providers.Catalog.SetDiscovery(fixtureAssets.Concat(upstream).ToArray()); PopulateVersions(); versions[ProviderId.Tig3r].SelectedItem = upstream[0].Version;
+        Check(versions[ProviderId.Tig3r].Items[0] as string == upstream[0].Version && versions[ProviderId.Tig3r].Items[1] as string == "v0.4.0", "GitHub dropdown sorts all available releases newest first");
         Check(versions[ProviderId.Tig3r].Items.Contains(upstream[0].Version) && !method.Parent!.Visible && !multiplier.Parent!.Visible && setupHint.Text.Contains("native tray"), "Discovered builds appear in Version and use only native settings");
         Check(loadedGame!.Versions[ProviderId.Tig3r] == upstream[0].Version, "Explicitly selected upstream build is saved without downloading it");
         versions[ProviderId.Tig3r].SelectedItem = "0.3.0-beta-v663";
-        Check(method.Parent!.Visible && multiplier.Parent!.Visible, "Returning to reviewed Tiger restores its existing settings UI");
+        Check(!method.Parent!.Visible && !multiplier.Parent!.Visible, "Returning to reviewed Tiger still uses native settings");
         providers.Catalog.SetDiscovery([]); PopulateVersions();
+        Check(versions[ProviderId.Tig3r].Items.Count == 0 && !installButtons[ProviderId.Tig3r].Enabled, "Offline Tiger has no uninstalled built-in choices");
+        providers.Catalog.SetDiscovery(fixtureAssets); PopulateVersions();
         installationDetails.SetExpanded(true); CheckSectionRows(installationDetails); CheckSectionRows(moreOptions);
         Check(vectorProfile.Text.Contains("FlightSimulator2024.exe") && !advanced.Enabled, "Native profile identity is shown and launching requires installation");
         foreach (var light in new[] { false, true }) {

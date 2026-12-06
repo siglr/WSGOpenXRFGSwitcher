@@ -84,7 +84,7 @@ public sealed partial class MainForm
             var install = Button("Download & install"); AlignInlineButton(install, combo); installButtons[provider.Id] = install;
             install.Click += async (_, _) => await Run(async () => {
                 if (preview) throw new InvalidOperationException("UI preview: provider installation is disabled.");
-                SaveControls(); var release = providers.Catalog.AvailableReleases.FirstOrDefault(r => r.Provider == provider.Id && r.Version == versions[provider.Id].SelectedItem as string) ?? providers.Catalog.Latest(provider.Id);
+                SaveControls(); var release = providers.Catalog.AvailableReleases.FirstOrDefault(r => r.Provider == provider.Id && r.Version == versions[provider.Id].SelectedItem as string) ?? throw new InvalidOperationException("Choose a version first.");
                 if (!providers.InstallationRecoveryPending) RequireObservedSetup();
                 var vectorInstalled = state.Installations.FirstOrDefault(i => i.Provider == ProviderId.VectorXR);
                 if (provider.Id == ProviderId.VectorXR && !providers.InstallationRecoveryPending && CenteredMessageBox.Show(this, "WSG will download the official signed VectorXR installer and keep temporary recovery data until setup finishes. Windows may ask for administrator permission.\n\nInstall folder: " + ProviderPaths.Destination(storage, state, release, vectorInstalled) + "\n\nComplete the installer and leave its app closed afterwards.", "Set up VectorXR", MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;
@@ -197,7 +197,7 @@ public sealed partial class MainForm
             hints.SetToolTip(recoveryButton, description); recoveryButton.AccessibleDescription = description;
         }
         var selected = loadedGame?.Provider ?? ProviderId.Off;
-        var newest = selected == ProviderId.Off ? null : selected == ProviderId.Tig3r ? providers.Catalog.AvailableReleases.Where(r => TigerUpstream.IsUpstream(r)).OrderByDescending(r => r.PublishedAt).FirstOrDefault() ?? providers.Catalog.Latest(selected) : providers.Catalog.Latest(selected);
+        var newest = selected == ProviderId.Off ? null : providers.Catalog.VersionsNewestFirst(selected).FirstOrDefault();
         providerUpdateHint.Visible = newest != null && state.Installations.Any(i => i.Provider == selected)
             && !state.Installations.Any(i => i.Provider == selected && i.Version == newest.Version);
         providerUpdateHint.Text = newest == null ? "" : (TigerUpstream.IsUpstream(newest) ? "Additional GitHub build: " : "New version: ") + TigerUpstream.Label(newest.Version) + " — choose it in Version to download and install.";
@@ -223,7 +223,7 @@ public sealed partial class MainForm
         moreOptions.Visible = selected != ProviderId.VectorXR;
         moreOptions.SetTitle("More options" + (loadedGame?.KeepVectorFeatures == true ? " • VectorXR features on" : ""));
         advanced.Text = selected == ProviderId.Tig3r ? "Provider settings…" : "Start VectorXR app";
-        advanced.Parent!.Visible = !TigerUpstream.IsUpstream(SelectedRelease()) && selected is ProviderId.VectorXR or ProviderId.Tig3r;
+        advanced.Parent!.Visible = selected == ProviderId.VectorXR;
         hints.SetToolTip(advanced, selected == ProviderId.Tig3r
             ? "Open the provider's actual desktop settings without arming it. Desktop edits change defaults when no game is active; F10 edits the running game's profile. Close the editor and Rescan before applying in WSG."
             : "Open full settings without applying FG. Close the editor and Rescan setup before applying here.");
@@ -249,7 +249,7 @@ public sealed partial class MainForm
             versions[pair.Key].Tag = state.Installations.Where(i => i.Provider == pair.Key && !pendingRemoval).Select(i => i.Version).ToHashSet(StringComparer.Ordinal);
             versions[pair.Key].Invalidate();
             pair.Value.Text = pendingRemoval ? "Removal pending" : pair.Key == ProviderId.VectorXR && providers.InstallationRecoveryPending ? "Finish setup" : installed ? "Repair / reinstall" : "Download & install";
-            pair.Value.Enabled = !busy && !vectorRemovalPending && !providers.RemovalRecoveryPending && !coordinator.RecoveryPending;
+            pair.Value.Enabled = versions[pair.Key].SelectedIndex >= 0 && !busy && !vectorRemovalPending && !providers.RemovalRecoveryPending && !coordinator.RecoveryPending;
         }
         var missing = loadedGame != null && selected != ProviderId.Off && SelectedInstallation() == null;
         apply.Text = same ? "Already applied" : selected == ProviderId.Off ? "Apply Off setup" : "Apply " + ProviderInfo.NameOf(selected);
@@ -257,17 +257,17 @@ public sealed partial class MainForm
         apply.Enabled = !busy && !same && conflict == null && loadedGame != null && !missing && !providers.InstallationRecoveryPending && !removalPending && !coordinator.RecoveryPending;
         apply.BackColor = apply.Enabled ? WindowTheme.Accent(state.LightTheme) : WindowTheme.Surface(state.LightTheme);
         apply.ForeColor = apply.Enabled ? (state.LightTheme ? Color.White : WindowTheme.Background(false)) : WindowTheme.Foreground(state.LightTheme);
-        advanced.Enabled = !busy && !missing && !TigerUpstream.IsUpstream(SelectedRelease()) && selected is ProviderId.VectorXR or ProviderId.Tig3r && !providers.InstallationRecoveryPending && !providers.RemovalRecoveryPending;
+        advanced.Enabled = !busy && !missing && selected == ProviderId.VectorXR && !providers.InstallationRecoveryPending && !providers.RemovalRecoveryPending;
         remove.Visible = selected != ProviderId.Off && !vectorRemovalPending;
         remove.Text = selected == ProviderId.VectorXR ? "Uninstall VectorXR…" : "Remove this version…";
         remove.Enabled = !busy && !missing && selected != ProviderId.Off && !removalPending && !providers.InstallationRecoveryPending && !coordinator.RecoveryPending;
         installLocation.Visible = selected != ProviderId.Off;
         if (selected != ProviderId.Off) {
             var installed = SelectedInstallation();
-            var release = providers.Catalog.AvailableReleases.FirstOrDefault(r => r.Provider == selected && r.Version == versions[selected].SelectedItem as string) ?? providers.Catalog.Latest(selected);
-            installLocation.Text = installed != null ? "Installed at: " + installed.Directory : "Next install: " + ProviderPaths.Destination(storage, state, release, state.Installations.FirstOrDefault(i => i.Provider == ProviderId.VectorXR));
+            var release = providers.Catalog.AvailableReleases.FirstOrDefault(r => r.Provider == selected && r.Version == versions[selected].SelectedItem as string);
+            installLocation.Text = installed != null ? "Installed at: " + installed.Directory : release == null ? "Choose a version first." : "Next install: " + ProviderPaths.Destination(storage, state, release, state.Installations.FirstOrDefault(i => i.Provider == ProviderId.VectorXR));
         }
-        pendingHint.Text = removalPending ? (providers.VectorRemovalPending ? "Checking removal automatically. You can exit safely." : "Use Recover operation to restore the interrupted removal.") : providers.InstallationRecoveryPending ? "Close VectorXR, then choose Finish setup." : loadedGame == null ? "Add a game to get started." : conflict != null ? "Resolve the compatibility conflict above to apply." : missing ? "Install this version to continue."
+        pendingHint.Text = removalPending ? (providers.VectorRemovalPending ? "Checking removal automatically. You can exit safely." : "Use Recover operation to restore the interrupted removal.") : providers.InstallationRecoveryPending ? "Close VectorXR, then choose Finish setup." : loadedGame == null ? "Add a game to get started." : conflict != null ? "Resolve the compatibility conflict above to apply." : selected == ProviderId.Tig3r && SelectedRelease() == null ? "Choose a GitHub release to continue." : missing ? "Install this version to continue."
             : same ? "Start the game normally."
             : appliedVerified && state.ActiveProvider == selected ? "Settings changed. Close the game, then apply."
             : "Close all OpenXR games before applying.";
