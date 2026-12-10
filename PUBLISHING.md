@@ -7,7 +7,7 @@ The product page is `web/WSG-OpenXR-FG-Switcher.html`, with `openxr.css`,
 site. The shared tools index, stylesheet and cache policy are maintained in
 `C:\WSG Stream Feeder\web`; its index now includes this tool.
 
-Run `./tools/prepare-web.ps1` after packaging to prepare `dist/website`. Use
+For a release that changes only application binaries, run `./tools/prepare-release-only.ps1` after packaging to stage the three signed release artifacts in `dist/release-only` without changing shared website files or catalogs. For a complete website change, run `./tools/prepare-web.ps1` after packaging to prepare `dist/website`. Use
 `-SharedWeb <path>` if the Stream Feeder website source is elsewhere. This verifies
 the latest package, refreshes asset cache tags and copies its exact ZIP and signed
 metadata to the fixed website names. Repeated runs reuse the same folder.
