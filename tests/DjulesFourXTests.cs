@@ -111,6 +111,16 @@ static class DjulesFourXTests
         check(OfxrActivation.Matches(tigerInstall, [main, companion, vulkan], tiger), "Reviewed Tiger v0.4.0 verifies both signed architectures");
         check(!OfxrActivation.Matches(tigerInstall, [companion], tiger), "Tiger x86 alone is not an active x64 layer");
         check(!OfxrActivation.Matches(tigerInstall, [main, companion], tiger with { Files = singleArchitecture.Files }), "Tiger rejects companions absent from the reviewed inventory");
+        var fv = Path.Combine(folder, "cache-foveated.dll"); File.WriteAllText(fv, "official foveated layer");
+        var foveated = main with { Manifest = "foveated.json", Library = fv, LayerName = "XR_APILAYER_OFXR_foveated" };
+        var tigerNew = tiger with { Files = new(tiger.Files) { ["ofxr/XR_APILAYER_OFXR_foveated.dll"] = SafeFiles.HashFile(fv)! } };
+        check(OfxrActivation.Matches(tigerInstall, [main, companion, foveated, vulkan], tigerNew), "Tiger v1301 verifies the three pinned OpenXR layers");
+        check(!OfxrActivation.Matches(tigerInstall, [main, companion, foveated], tiger), "Unpinned foveated layer is rejected");
+        check(!OfxrActivation.Matches(tigerInstall, [main, foveated, foveated with { Manifest = "duplicate.json" }], tigerNew), "Duplicate foveated layer is rejected");
+        check(!OfxrActivation.Matches(tigerInstall, [foveated, companion], tigerNew), "Foveated and x86 without main are rejected");
+        check(!OfxrActivation.Matches(tigerInstall, [main, foveated with { LayerName = "XR_APILAYER_OFXR_unknown" }], tigerNew), "Incorrect foveated layer name is rejected");
+        File.WriteAllText(fv, "modified foveated cache");
+        check(!OfxrActivation.Matches(tigerInstall, [main, foveated], tigerNew), "Modified foveated layer rejected");
         File.WriteAllText(x86, "stale or changed companion");
         check(!OfxrActivation.Matches(install, [main, companion], release), "A stale or modified x86 cache is rejected");
         check(OfxrActivation.Matches(install, [main, companion with { Value = 1 }], release), "Disabled stale companions do not count as active");

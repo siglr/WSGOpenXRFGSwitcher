@@ -21,6 +21,7 @@ public static class ProcessInspection
         if (id == Environment.ProcessId || processName.Equals("OFXRBridgeTray", StringComparison.OrdinalIgnoreCase)) return null;
         var moduleNames = Read(modules);
         if (moduleNames?.Any(module => module.Contains("XRFrameBridge", StringComparison.OrdinalIgnoreCase)
+            || module.Equals("XR_APILAYER_OFXR_foveated.dll", StringComparison.OrdinalIgnoreCase)
             || module.Equals("XR_APILAYER_DIENERTECH_VECTORXR.dll", StringComparison.OrdinalIgnoreCase)) == true)
             return "Close " + processName + ": an OpenXR provider is loaded in it.";
         return null;

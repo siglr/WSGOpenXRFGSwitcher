@@ -1,3 +1,8 @@
+## WSG 0.1.11 Tiger OFXR 0.5.0 compatibility - December 10, 2026
+
+Tiger v1301 registers a third OpenXR companion for foveated rendering. Activation now accepts that companion only when its exact package-pinned SHA-256 and layer name match; duplicate, unpinned, modified or missing-main registrations remain rejected. Idle checks also recognize the new loaded module. The original rollback remains unchanged.
+
+600 core and 41 updater checks passed; Gaming live startup applied the selected official v1301 package and independent readback verified the tray executable, three pinned OpenXR DLLs and Vulkan registration. No pending recovery. In-headset performance is not claimed.
 ## WSG 0.1.9 DPI scaling preview — December 6, 2026
 
 The main window uses per-monitor DPI awareness and logical layout scaling. Owner-drawn dropdowns resize their selected field and rows to the actual font; adjacent buttons fit their measured captions. The test computer reports 110 DPI. Native combo and button font-stress cases at 100%, 150%, 200% and 250% passed, as did logical DPI sizing checks. This is not physical validation on the reporting user's display.
