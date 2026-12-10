@@ -27,7 +27,7 @@ continue to disable automatic app updates.
 
 The product's RSA-3072 private key is DPAPI-protected for this Windows user at
 `%LOCALAPPDATA%\WSG OpenXR FG Switcher\signing\release-key.dpapi`.
-It is never committed or included in a package. Keep a protected Windows profile
+It is never committed or included in a package. On a packaged Windows desktop the actual LocalAppData path may be redirected to the package LocalCache\\Local folder; pass the existing exact protected path explicitly. HYPNOFONIA has its own CurrentUser DPAPI-protected copy of the same product identity. Use the verified key on the chosen workstation, never generate a replacement for established clients. Keep a protected Windows profile
 backup: the encrypted file alone is not portable recovery. Do not regenerate the
 key after publication; installed clients trust the existing public identity.
 

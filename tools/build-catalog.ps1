@@ -5,7 +5,7 @@ $taskCatalogRoot = Split-Path $PSScriptRoot -Parent
 $taskDocument = Get-Content -LiteralPath $ReviewedJson -Raw | ConvertFrom-Json
 . (Join-Path $PSScriptRoot 'signing-key.ps1')
 $taskRsa = Import-WsgSigningKey $PrivateKeyPath
-if ($taskRsa.ExportSubjectPublicKeyInfoPem() -ne [IO.File]::ReadAllText((Join-Path (Split-Path $PSScriptRoot -Parent) 'assets/trust-public.pem'))) { throw 'Catalog signing key does not match this product.' }
+Assert-WsgSigningIdentity $taskRsa (Join-Path (Split-Path $PSScriptRoot -Parent) 'assets/trust-public.pem')
 function Write-SignedCatalog($Document, [string]$Destination) {
     $taskPayload = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($Document | ConvertTo-Json -Depth 12) + [Environment]::NewLine))
     $taskBytes = [Text.Encoding]::UTF8.GetBytes("WSG-CATALOG-v1" + [char]10 + $taskPayload)

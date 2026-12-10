@@ -16,3 +16,14 @@ function Import-WsgSigningKey([string]$Path) {
         return $rsa
     } catch { $rsa.Dispose(); throw }
 }
+
+# Compare canonical public keys, not PEM whitespace or checkout line endings.
+function Assert-WsgSigningIdentity([Security.Cryptography.RSA]$Key, [string]$PublicPemPath) {
+    $pin = [Security.Cryptography.RSA]::Create()
+    try {
+        $pin.ImportFromPem([IO.File]::ReadAllText($PublicPemPath))
+        if ([Convert]::ToHexString($Key.ExportSubjectPublicKeyInfo()) -cne [Convert]::ToHexString($pin.ExportSubjectPublicKeyInfo())) {
+            throw 'Signing key does not match this product.'
+        }
+    } finally { $pin.Dispose() }
+}

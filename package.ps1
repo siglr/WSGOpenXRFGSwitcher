@@ -9,7 +9,7 @@ try {
     if ($OfficialRelease -and [IO.Path]::GetExtension($SigningKey) -ne '.dpapi') { throw 'Official releases require the protected product release key.' }
     . (Join-Path $taskRoot 'tools/signing-key.ps1')
     $taskRsa = Import-WsgSigningKey $SigningKey
-    if ($taskRsa.ExportSubjectPublicKeyInfoPem() -ne [IO.File]::ReadAllText((Join-Path $taskRoot 'assets/trust-public.pem'))) { throw 'The signing identity does not match this app and catalog. Update the public identity and rebuild the catalog first.' }
+    Assert-WsgSigningIdentity $taskRsa (Join-Path $taskRoot 'assets/trust-public.pem')
     $taskSourceKey = Get-Content 'src/Updates/ReleasePublicKey.cs' -Raw
     if (-not $taskSourceKey.Contains($taskRsa.ToXmlString($false))) { throw 'Updater public identity does not match.' }
     & ./build.ps1 -SkipTests:$SkipTests -OfficialRelease:$OfficialRelease
